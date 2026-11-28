@@ -52,6 +52,7 @@ const toolHubs = [
     body: "Support pre-sale and post-payment documents around the invoice workflow.",
     links: [
       ["/quotation-maker", "Quotation maker"],
+      ["/proforma-invoice-generator", "Proforma invoice generator"],
       ["/purchase-order-generator", "Purchase order generator"],
       ["/delivery-challan-generator", "Delivery challan generator"],
       ["/work-completion-certificate-generator", "Work completion certificate"],
@@ -89,6 +90,7 @@ const recommendedPaths = [
   ["/gst-invoice-generator", "Create GST invoices", "Use this path when GSTIN, taxable value and CGST/SGST/IGST fields matter."],
   ["/invoice-template-india", "See invoice formats", "Useful for users comparing PDF, Word, Excel and GST-ready invoice template structures."],
   ["/quotation-maker", "Send a quotation first", "Best for contractors, agencies and service providers who need approval before invoicing."],
+  ["/proforma-invoice-generator", "Create a proforma invoice", "Share an invoice-style preview, request an advance and convert the approved document into a final invoice."],
   ["/delivery-challan-generator", "Record delivery", "Use a delivery challan when goods move before or without the final invoice."],
   ["/work-completion-certificate-generator", "Confirm completed work", "Connect accepted project delivery with final billing."],
   ["/tools/outstanding-ageing-calculator", "Review outstanding invoices", "Prioritize follow-up using current, 30, 60, 90 and 90+ day balances."],

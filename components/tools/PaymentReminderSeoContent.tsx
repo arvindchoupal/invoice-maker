@@ -11,11 +11,11 @@ export function PaymentReminderSeoContent() {
   ];
 
   return (
-    <section className={`${styles.guide} border-t border-[var(--guide-border)] px-4 py-16 sm:px-6 lg:px-8`} data-reminder-guide>
-      <div className="mx-auto grid max-w-6xl gap-12 sm:gap-16">
-        <article className="rounded-[2rem] border border-[var(--guide-border)] bg-[var(--guide-panel)] p-6 sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)]">Free payment follow-up tool</p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--guide-heading)]">Payment Reminder Message Generator for WhatsApp, Email and SMS</h2>
+    <section className={`${styles.guide} border-t border-[var(--guide-border)] px-3 py-10 sm:px-6 sm:py-16 lg:px-8`} data-reminder-guide>
+      <div className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 sm:gap-16">
+        <article className="min-w-0 rounded-2xl border border-[var(--guide-border)] bg-[var(--guide-panel)] p-4 sm:rounded-[2rem] sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)] sm:text-sm">Free payment follow-up tool</p>
+          <h2 className="mt-3 break-words text-2xl font-semibold tracking-tight text-[var(--guide-heading)] sm:text-3xl">Payment Reminder Message Generator for WhatsApp, Email and SMS</h2>
           <div className="mt-5 grid gap-6 text-sm leading-7 text-[var(--guide-text)] lg:grid-cols-2">
             <div className="space-y-4">
               <p>A payment reminder message helps a freelancer, agency, contractor or small business follow up on an unpaid invoice without sounding rude. Add the invoice number, outstanding amount and due date, then choose a friendly, professional or firm tone.</p>
@@ -27,15 +27,15 @@ export function PaymentReminderSeoContent() {
           </div>
         </article>
 
-        <section className="rounded-[2rem] border border-[var(--guide-border)] bg-[var(--guide-panel)] p-6 sm:p-8">
+        <section className="min-w-0 rounded-2xl border border-[var(--guide-border)] bg-[var(--guide-panel)] p-4 sm:rounded-[2rem] sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)]">Copy-paste examples</p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[var(--guide-heading)]">Payment reminder message templates</h2>
+          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-[var(--guide-heading)] sm:text-3xl">Payment reminder message templates</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {examples.map(([title, body]) => <article className="rounded-2xl bg-[var(--guide-soft)] p-5" key={title}><h3 className="font-semibold text-[var(--guide-heading)]">{title}</h3><p className="mt-3 text-sm leading-7 text-[var(--guide-muted)]">{body}</p></article>)}
           </div>
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-2">
+        <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
           <article className="rounded-[2rem] border border-[var(--guide-border)] bg-[var(--guide-panel)] p-6">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)]">Follow-up sequence</p>
             <h2 className="mt-3 text-2xl font-semibold text-[var(--guide-heading)]">When to send payment reminders</h2>
@@ -52,9 +52,9 @@ export function PaymentReminderSeoContent() {
           </article>
         </section>
 
-        <section className="rounded-[2rem] border border-[var(--guide-border)] bg-[var(--guide-panel)] p-6 sm:p-8">
+        <section className="min-w-0 rounded-2xl border border-[var(--guide-border)] bg-[var(--guide-panel)] p-4 sm:rounded-[2rem] sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)]">Use the right channel</p>
-          <h2 className="mt-3 text-3xl font-semibold text-[var(--guide-heading)]">WhatsApp vs email payment reminders</h2>
+          <h2 className="mt-3 text-2xl font-semibold text-[var(--guide-heading)] sm:text-3xl">WhatsApp vs email payment reminders</h2>
           <div className="mt-6 overflow-x-auto rounded-2xl border border-[var(--guide-border)]">
             <table className="w-full min-w-[650px] text-left text-sm">
               <thead className="bg-[var(--guide-soft)] text-xs uppercase tracking-wide text-[var(--guide-muted)]"><tr><th className="p-4">Channel</th><th className="p-4">Best use</th><th className="p-4">Recommended style</th></tr></thead>

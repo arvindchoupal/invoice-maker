@@ -75,6 +75,19 @@ export const TOOLS_CATALOG: ToolCatalogEntry[] = [
     signupSource: "quotation-generator",
   },
   {
+    href: "/proforma-invoice-generator",
+    title: "Proforma invoice generator",
+    body: "Create a GST-ready proforma invoice with an advance request, logo, signature and PDF download, then convert it into a final invoice.",
+    tag: "Documents",
+    intent: "Best for approval and advance planning",
+    metaTitle: "Free Proforma Invoice Generator India | GST PDF",
+    metaDescription:
+      "Create a proforma invoice online with GST, advance payment, logo and signature. Download PDF free or convert it into a final invoice without retyping.",
+    headline: "Create a proforma invoice and convert it into a final invoice.",
+    highlights: ["GST and advance calculation", "Logo, signature and PDF download", "One-click conversion to final invoice"],
+    signupSource: "proforma-invoice-generator",
+  },
+  {
     href: "/tools/payment-reminder-generator",
     title: "Payment reminder generator",
     body: "Create polite overdue invoice reminder messages for WhatsApp, email and SMS in English or Hinglish.",

@@ -599,3 +599,78 @@ This confirms that `/free-invoice` and `/free-invoice-generator` are currently i
 - Local browser screenshot was supplied for the current page; no new browser review or live-site verification was performed for this copy update.
 - Status: **LOCAL IMPLEMENTATION COMPLETE; NOT DEPLOYED; LIVE SITE NOT VERIFIED**. No commit or deployment was performed.
 - GSC review remains scheduled for 2026-12-03 (7 days) and 2026-12-24 (28 days) after deployment.
+
+## 2026-11-28 19:10:22 IST — Proforma invoice generator launch preparation
+
+### Scope
+
+- Added a new public `/proforma-invoice-generator` route with a complete browser-based tool above supporting content.
+- Added seller and buyer details, independent proforma numbering, issue and validity dates, multiple line items, discount, CGST/SGST or IGST selection, advance request, notes, terms, optional logo and optional signature.
+- Added live preview, sample data, client-side PDF download and a functional conversion path that transfers the proforma data into the existing `/free-invoice` draft workflow.
+- Added the route to `lib/tools-catalog.ts`, which also includes it in the generated sitemap and the public tools grid.
+- Added internal discovery links from the tools hub, recommended paths, public mega menu and existing `/proforma-invoice-template` page.
+
+### Files
+
+- `app/proforma-invoice-generator/page.tsx`
+- `app/proforma-invoice-generator/ProformaInvoiceGeneratorClient.tsx`
+- `lib/tools-catalog.ts`
+- `app/tools/page.tsx`
+- `components/PublicMegaMenu.tsx`
+- `lib/seo-pages.ts`
+- `SEO_CHANGELOG.md`
+
+### Unchanged
+
+- Existing `/proforma-invoice-template` URL, canonical, title, meta description, H1 and guide content remain unchanged; only its CTA and related-link destination now point to the purpose-built generator.
+- Existing `/free-invoice`, `/free-invoice-generator`, quotation, purchase-order, receipt and delivery-challan behavior remains unchanged.
+- No existing route was redirected, merged or removed.
+
+### Rationale
+
+- The project baseline recorded 3,173 Image Search impressions for `/proforma-invoice-template`. The generator gives that established informational intent a directly useful document workflow and completes the proforma-to-final-invoice journey.
+
+### Verification and deployment
+
+- Deployment status: **NOT DEPLOYED / NOT VERIFIED LIVE**.
+
+## 2026-11-28 — Proforma generator deep SEO guide expansion
+
+- Expanded the supporting content below the `/proforma-invoice-generator` tool with six detailed use cases, a five-step approval-to-final-invoice workflow, a four-document comparison table, a ten-field format checklist, GST and advance-payment guidance, four business examples, eight common mistakes and seven additional FAQs.
+- Added a direct official CBIC source link for tax-invoice and receipt-voucher rules and kept all GST statements qualified by the actual transaction and professional review.
+- Kept the complete interactive tool above every SEO section. Tool controls, calculations, PDF output, conversion flow, URL, title, meta description, canonical and H1 are unchanged.
+- Updated FAQ structured data automatically through the expanded shared FAQ list.
+- Deployment status: **NOT DEPLOYED / NOT VERIFIED LIVE**.
+
+## 2026-11-28 — Payment reminder mobile SEO overflow correction
+
+- Corrected the payment-reminder SEO content expanding to 702px on a 393px phone viewport.
+- Changed the guide's implicit grid track to `minmax(0, 1fr)` so the 650px comparison table scrolls inside its own wrapper instead of widening every SEO section.
+- Added explicit mobile width constraints, compact padding, smaller mobile headings and safe word wrapping to the opening SEO cards.
+- The reminder generator, message output, sharing actions, metadata and desktop typography remain unchanged.
+- Deployment status: **NOT DEPLOYED / NOT VERIFIED LIVE**.
+
+## 2026-11-28 — Proforma mobile preview table correction
+
+- Corrected the mobile live-preview amount column that clipped currency values such as `₹45,000.00`.
+- Added compact whole-rupee formatting in the phone preview only, responsive minmax columns, tighter mobile padding and safe word wrapping for item names and descriptions.
+- Desktop preview, source values, totals, GST calculations and downloaded PDF precision remain unchanged.
+- Deployment status: **NOT DEPLOYED / NOT VERIFIED LIVE**.
+
+## 2026-11-28 — Proforma mobile-width correction
+
+- Corrected a mobile min-content sizing issue that made the main tool card approximately 13px wider than its responsive grid at a 393px viewport.
+- Added explicit `min-width: 0` behavior to the tool grid, card, form fields, party panels and preview column.
+- Reduced mobile outer padding and card radius, tightened the mobile heading, and changed the primary actions to an equal-width two-column row.
+- Desktop spacing and all tool calculations, fields, PDF behavior, metadata and conversion behavior remain unchanged.
+- Deployment status: **NOT DEPLOYED / NOT VERIFIED LIVE**.
+- Local verification complete: targeted ESLint, `npx tsc --noEmit` and `git diff --check` passed.
+- Browser verification complete on localhost: the generator rendered with sample totals, the no-signup PDF downloaded as a valid 11 KB file, and the conversion flow transferred both items, parties, dates, IGST, ₹15,000 advance, terms and notes into `/free-invoice` with the expected ₹67,260 total and ₹52,260 balance.
+- After deployment, verify the canonical, generated sitemap entry, no-signup PDF download and proforma-to-invoice draft transfer before marking live.
+
+## 2026-11-28 — Proforma tool moved above SEO content
+
+- Moved the complete interactive `/proforma-invoice-generator` tool immediately below the public navigation on both mobile and desktop.
+- The existing hero, explanation, compliance note, FAQs and related links now follow the tool.
+- Tool behavior, calculations, metadata, canonical, H1, PDF flow and final-invoice conversion are unchanged.
+- Deployment status: **NOT DEPLOYED / NOT VERIFIED LIVE**.

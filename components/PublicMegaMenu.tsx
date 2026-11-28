@@ -12,7 +12,7 @@ const menuEntries: MenuEntry[] = [
     label: "Tools",
     href: "/tools",
     groups: [
-      { title: "Create documents", links: [["/free-invoice", "Invoice maker", "Create and download an invoice"], ["/quotation-maker", "Quotation maker"], ["/purchase-order-generator", "Purchase order generator"], ["/receipt-generator", "Receipt generator"]] },
+      { title: "Create documents", links: [["/free-invoice", "Invoice maker", "Create and download an invoice"], ["/proforma-invoice-generator", "Proforma invoice generator"], ["/quotation-maker", "Quotation maker"], ["/purchase-order-generator", "Purchase order generator"]] },
       { title: "Delivery and completion", links: [["/delivery-challan-generator", "Delivery challan generator"], ["/work-completion-certificate-generator", "Work completion certificate"], ["/tools/payment-reminder-generator", "Payment reminder generator"], ["/tools/outstanding-ageing-calculator", "Outstanding ageing report"]] },
       { title: "Check and convert", links: [["/tools/gst-invoice-validator", "GST invoice validator"], ["/tools/invoice-number-generator", "Invoice number generator"], ["/tools/pdf-to-invoice-extractor", "PDF to invoice extractor"], ["/tools/invoice-to-excel-converter", "Invoice to Excel converter"]] },
     ],
@@ -32,7 +32,7 @@ const menuEntries: MenuEntry[] = [
     groups: [
       { title: "Invoice formats", links: [["/bill-format", "Bill format"], ["/gst-invoice-format", "GST invoice format"], ["/tax-invoice-format", "Tax invoice format"], ["/gst-invoice-format-in-excel", "GST invoice format in Excel"]] },
       { title: "Business documents", links: [["/quotation-maker", "Quotation format"], ["/delivery-challan-generator", "Delivery challan format"], ["/work-completion-certificate-generator", "Completion certificate format"], ["/receipt-generator", "Payment receipt format"]] },
-      { title: "Downloads and examples", links: [["/bill-book-format", "Bill book format"], ["/proforma-invoice-template", "Proforma invoice template"], ["/billing-format-in-excel", "Billing format in Excel"], ["/invoice-template-india", "Invoice template India"]] },
+      { title: "Downloads and examples", links: [["/bill-book-format", "Bill book format"], ["/proforma-invoice-template", "Proforma invoice template"], ["/proforma-invoice-generator", "Proforma invoice generator"], ["/invoice-template-india", "Invoice template India"]] },
     ],
   },
   {
