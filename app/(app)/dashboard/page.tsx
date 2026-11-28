@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { WhatsAppNumberForm } from "@/components/WhatsAppNumberForm";
 import { getStoredUser } from "@/lib/session";
 import { currency } from "@/lib/invoice";
 import { Badge, Card, EmptyState, LinkButton, SectionHeader, Skeleton, StatCard } from "@/components/ui";
@@ -104,7 +105,18 @@ export default function DashboardPage() {
     }
   }
 
-  useEffect(() => { void loadDashboard(); }, []);
+  useEffect(() => {
+    let active = true;
+    api<DashboardData>("/reports/dashboard")
+      .then((result) => { if (active) setData(result); })
+      .catch((err) => {
+        if (!active) return;
+        setData(null);
+        setError(err instanceof Error ? err.message : "Could not load dashboard data.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const summary = data?.summary;
   const collectionHealth = useMemo(() => {
@@ -175,6 +187,8 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {Number(summary?.total_invoices ?? 0) > 0 ? <WhatsAppNumberForm variant="prompt" /> : null}
 
       {error ? <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-950/30 dark:text-red-200" role="alert">Dashboard data could not be loaded: {error} <button className="ml-2 font-semibold underline" onClick={() => void loadDashboard()}>Retry</button></div> : null}
 

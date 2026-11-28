@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileImage, FileText, Settings2 } from "lucide-react";
+import { FileImage, FileText, MessageCircle, Settings2 } from "lucide-react";
 import { API_URL, api } from "@/lib/api";
 import type { PdfStyleMeta } from "@/lib/pdf-styles";
 import { TemplateGallery } from "@/components/TemplateGallery";
 import { Button, Field, inputClass } from "@/components/ui";
+import { WhatsAppNumberForm } from "@/components/WhatsAppNumberForm";
 
 function assetUrl(path: string | number | undefined) {
   const value = String(path ?? "");
@@ -27,7 +28,7 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<"company" | "pdf" | "branding">("company");
+  const [activeTab, setActiveTab] = useState<"company" | "pdf" | "branding" | "account">("company");
 
   useEffect(() => {
     Promise.all([api<Record<string, string | number>>("/settings"), api<PdfStyleMeta[]>("/invoices/pdf/styles/list")])
@@ -135,6 +136,7 @@ export default function SettingsPage() {
           <button type="button" onClick={() => setActiveTab("company")} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === "company" ? "border-blue-500 text-blue-600 dark:text-blue-300" : "border-transparent text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"}`}><Settings2 className="h-4 w-4" />Company profile</button>
           <button type="button" onClick={() => setActiveTab("pdf")} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === "pdf" ? "border-blue-500 text-blue-600 dark:text-blue-300" : "border-transparent text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"}`}><FileText className="h-4 w-4" />PDF templates</button>
           <button type="button" onClick={() => setActiveTab("branding")} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === "branding" ? "border-blue-500 text-blue-600 dark:text-blue-300" : "border-transparent text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"}`}><FileImage className="h-4 w-4" />Branding</button>
+          <button type="button" onClick={() => setActiveTab("account")} className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold ${activeTab === "account" ? "border-blue-500 text-blue-600 dark:text-blue-300" : "border-transparent text-slate-500 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"}`}><MessageCircle className="h-4 w-4" />Account</button>
         </nav>
       </section>
       {error ? <p className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-950/30 dark:text-red-200" role="alert">{error}</p> : null}
@@ -166,7 +168,7 @@ export default function SettingsPage() {
             <Button disabled={saving}>{saving ? "Saving…" : "Save company details"}</Button>
           </div>
         </section>
-      </form> : activeTab === "pdf" ? <section id="pdf-templates" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2b3138] dark:bg-[#151a20] dark:shadow-none">
+      </form> : activeTab === "account" ? <WhatsAppNumberForm variant="settings" /> : activeTab === "pdf" ? <section id="pdf-templates" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2b3138] dark:bg-[#151a20] dark:shadow-none">
         <h2 className="font-semibold">Default PDF template <span className="font-normal text-slate-500">({pdfStyles.length} designs)</span></h2>
         <p className="mb-4 mt-2 text-sm text-slate-500">Choose the design used for new invoices. This is optional; the current template is already selected.</p>
         {pdfStyles.length ? <TemplateGallery styles={pdfStyles} selectedId={defaultPdfStyle} onSelect={setDefaultPdfStyle} /> : <p className="text-sm text-slate-500">Invoice templates are unavailable right now.</p>}
