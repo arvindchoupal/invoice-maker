@@ -182,13 +182,13 @@ export function ReceiptGeneratorClient() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6" id="receipt-tool">
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+    <section className="mx-auto w-full min-w-0 max-w-7xl scroll-mt-20 px-5 py-8 sm:px-6 sm:py-10" id="receipt-tool">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">Receipt builder</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight">Create a receipt online</h2>
+              <h1 className="mt-3 break-words text-3xl font-semibold tracking-tight">Create a receipt online</h1>
             </div>
             <button
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200"
@@ -294,7 +294,7 @@ export function ReceiptGeneratorClient() {
           </label>
         </div>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-4">
             <div className="rounded-3xl bg-white p-5 text-slate-950 shadow-2xl">
               <div className="flex items-start justify-between gap-4">

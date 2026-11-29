@@ -27,6 +27,7 @@ const footerGroups = [
       { href: "/quotation-maker", label: "Quotation maker" },
       { href: "/purchase-order-generator", label: "Purchase order generator" },
       { href: "/receipt-generator", label: "Receipt generator" },
+      { href: "/tools/cash-memo-generator", label: "Cash memo generator" },
       { href: "/invoice-template-india", label: "Invoice templates India" },
     ],
   },

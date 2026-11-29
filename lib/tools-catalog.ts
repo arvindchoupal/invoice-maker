@@ -13,6 +13,18 @@ export type ToolCatalogEntry = {
 
 export const TOOLS_CATALOG: ToolCatalogEntry[] = [
   {
+    href: "/tools/cash-memo-generator",
+    title: "Cash memo generator",
+    body: "Create a paid shop cash memo with item rows, optional GST, payment mode and a print-ready PDF.",
+    tag: "Documents",
+    intent: "Best for retail counter sales paid on the spot",
+    metaTitle: "Free Cash Memo Generator | Create Cash Bill PDF Online",
+    metaDescription: "Create a free cash memo online for shop sales. Add items, quantity, price, optional GST and cash, UPI or card payment, then print or save as PDF.",
+    headline: "Create a cash memo and mark the sale paid.",
+    highlights: ["Itemized shop cash bill", "Optional GST and payment mode", "Print or save as PDF without signup"],
+    signupSource: "cash-memo-generator",
+  },
+  {
     href: "/tools/barcode-generator",
     title: "Barcode generator and scanner",
     body: "Create Code 39 or EAN-13 barcodes, download SVG or PNG, and scan a barcode image or camera feed in your browser.",

@@ -4,7 +4,7 @@ import { LOAN_GUIDE_HREF, LOAN_REPORT_FAQS, LOAN_REPORT_STEPS } from "@/lib/loan
 
 const card = "rounded-2xl border border-[var(--guide-border)] bg-[var(--guide-panel)] p-5 sm:p-7";
 export function LoanProjectSeoContent() {
-  return <div className={styles.guide} data-loan-guide><section className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:gap-16 sm:px-6 sm:py-20">
+  return <div className={`${styles.guide} w-full min-w-0 overflow-x-clip`} data-loan-guide><section className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-4 py-16 sm:gap-16 sm:px-6 sm:py-20">
     <div className={card}>
       <h2 className="text-2xl font-semibold text-[var(--guide-heading)]">Create a bank loan project report in PDF and Excel</h2>
       <p className="mt-4 max-w-4xl leading-7">Need a project report for a bank loan? Enter your new business details, project costs and funding plan to create a report with projected balance sheet, profit and loss account and cash flow. Download the bank loan project report as a PDF for sharing and an Excel workbook for reviewing the figures.</p>

@@ -37,8 +37,8 @@ const linkHub = [
 
 
 export function ProfitCalculatorSeoContent() {
- return <div className={styles.guide} data-profit-guide>
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+ return <div className={`${styles.guide} w-full min-w-0 overflow-x-clip`} data-profit-guide>
+      <section className="mx-auto w-full min-w-0 max-w-6xl px-5 py-14 sm:px-6">
         <div className="rounded-[2rem] border border-[var(--guide-border)] bg-[var(--guide-panel)] p-6 sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)]">Profit guide</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight">How To Calculate Profit</h2>
@@ -63,7 +63,7 @@ export function ProfitCalculatorSeoContent() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+      <section className="mx-auto w-full min-w-0 max-w-6xl px-5 py-14 sm:px-6">
         <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--guide-accent)]">Business use cases</p>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight">Who uses a business profit calculator?</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">

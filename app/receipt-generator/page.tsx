@@ -108,15 +108,17 @@ const relatedTools = [
 
 export default function ReceiptGeneratorPage() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-950 text-white">
       <JsonLd data={[faqSchema(), softwareSchema(), breadcrumbSchema(), howToSchema()]} />
-      <section className="mx-auto max-w-7xl px-5 py-5 sm:px-6 sm:py-6">
+      <ReceiptGeneratorClient />
+
+      <section className="mx-auto w-full min-w-0 max-w-7xl border-t border-white/10 px-5 py-5 sm:px-6 sm:py-6">
 
 
-        <div className="grid gap-10 py-12 lg:grid-cols-[1fr_460px] lg:items-center">
-          <div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">receipt generator</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Receipt Generator</h1>
+            <h2 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Receipt Generator</h2>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
               Create professional payment receipts online with receipt number, customer details, payment mode, GST fields and PDF-ready formatting.
             </p>
@@ -136,8 +138,8 @@ export default function ReceiptGeneratorPage() {
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-5 shadow-2xl shadow-black/30">
-            <div className="rounded-3xl bg-white p-6 text-slate-950">
+          <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.05] p-5 shadow-2xl shadow-black/30">
+            <div className="min-w-0 rounded-3xl bg-white p-6 text-slate-950">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-100 text-cyan-700">
@@ -172,8 +174,6 @@ export default function ReceiptGeneratorPage() {
           </div>
         </div>
       </section>
-
-      <ReceiptGeneratorClient />
 
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6">
         <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 type MenuGroup = { title: string; links: Array<[href: string, label: string, description?: string]> };
 type MenuEntry = { label: string; href: string; groups: MenuGroup[] };
@@ -12,7 +13,7 @@ const menuEntries: MenuEntry[] = [
     label: "Tools",
     href: "/tools",
     groups: [
-      { title: "Create documents", links: [["/free-invoice", "Invoice maker", "Create and download an invoice"], ["/proforma-invoice-generator", "Proforma invoice generator"], ["/quotation-maker", "Quotation maker"], ["/purchase-order-generator", "Purchase order generator"]] },
+      { title: "Create documents", links: [["/free-invoice", "Invoice maker", "Create and download an invoice"], ["/tools/cash-memo-generator", "Cash memo generator", "Create a paid shop bill"], ["/proforma-invoice-generator", "Proforma invoice generator"], ["/quotation-maker", "Quotation maker"], ["/purchase-order-generator", "Purchase order generator"]] },
       { title: "Delivery and completion", links: [["/delivery-challan-generator", "Delivery challan generator"], ["/work-completion-certificate-generator", "Work completion certificate"], ["/tools/payment-reminder-generator", "Payment reminder generator"], ["/tools/outstanding-ageing-calculator", "Outstanding ageing report"]] },
       { title: "Check and convert", links: [["/tools/gst-invoice-validator", "GST invoice validator"], ["/tools/invoice-number-generator", "Invoice number generator"], ["/tools/pdf-to-invoice-extractor", "PDF to invoice extractor"], ["/tools/invoice-to-excel-converter", "Invoice to Excel converter"]] },
     ],
@@ -31,7 +32,7 @@ const menuEntries: MenuEntry[] = [
     href: "/bill-format",
     groups: [
       { title: "Invoice formats", links: [["/bill-format", "Bill format"], ["/gst-invoice-format", "GST invoice format"], ["/tax-invoice-format", "Tax invoice format"], ["/gst-invoice-format-in-excel", "GST invoice format in Excel"]] },
-      { title: "Business documents", links: [["/quotation-maker", "Quotation format"], ["/delivery-challan-generator", "Delivery challan format"], ["/work-completion-certificate-generator", "Completion certificate format"], ["/receipt-generator", "Payment receipt format"]] },
+      { title: "Business documents", links: [["/quotation-maker", "Quotation format"], ["/tools/cash-memo-generator", "Cash memo format"], ["/delivery-challan-generator", "Delivery challan format"], ["/work-completion-certificate-generator", "Completion certificate format"], ["/receipt-generator", "Payment receipt format"]] },
       { title: "Downloads and examples", links: [["/bill-book-format", "Bill book format"], ["/proforma-invoice-template", "Proforma invoice template"], ["/proforma-invoice-generator", "Proforma invoice generator"], ["/invoice-template-india", "Invoice template India"]] },
     ],
   },
@@ -69,6 +70,16 @@ export function PublicMegaMenu() {
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen]);
 
   return (
     <>
@@ -109,8 +120,8 @@ export function PublicMegaMenu() {
       <button aria-expanded={mobileOpen} aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/10 lg:hidden" onClick={() => setMobileOpen((current) => !current)} type="button">
         {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
       </button>
-      {mobileOpen ? (
-        <div className="fixed inset-x-0 top-[76px] z-50 max-h-[calc(100vh-76px)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 shadow-2xl dark:border-white/10 dark:bg-slate-950 lg:hidden">
+      {mobileOpen && typeof document !== "undefined" ? createPortal(
+        <div className="fixed inset-x-0 bottom-0 top-[76px] z-[100] overflow-y-auto overscroll-contain border-t border-slate-200 bg-white px-4 py-4 shadow-2xl dark:border-white/10 dark:bg-slate-950 lg:hidden">
           <div className="mx-auto grid max-w-3xl gap-3">
             {menuEntries.map((entry) => (
               <details className="rounded-2xl border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.04]" key={entry.label}>
@@ -121,7 +132,8 @@ export function PublicMegaMenu() {
               </details>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );

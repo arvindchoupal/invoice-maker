@@ -100,7 +100,7 @@ function articleSchema() {
 
 export default function GstInvoiceFormatPage() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-950 text-white">
       <JsonLd
         data={[
           faqSchema(faqs),
@@ -115,8 +115,8 @@ export default function GstInvoiceFormatPage() {
       <section className="border-b border-white/10 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.16),transparent_34%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.14),transparent_32%)] px-4 py-5 sm:px-6 lg:px-8">
 
 
-        <div className="mx-auto grid max-w-7xl gap-10 py-12 lg:grid-cols-[1fr_0.82fr] lg:items-center">
-          <div>
+        <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-[minmax(0,1fr)] gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.82fr)] lg:items-center">
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">GST invoice format and template</p>
             <h1 className="mt-5 max-w-4xl text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               GST Invoice Format and Template in India
@@ -140,8 +140,8 @@ export default function GstInvoiceFormatPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-white/[0.05] p-4 shadow-2xl shadow-black/30">
-            <div className="rounded-2xl bg-white p-5 text-slate-950">
+          <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.05] p-4 shadow-2xl shadow-black/30">
+            <div className="min-w-0 rounded-2xl bg-white p-5 text-slate-950">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-sm font-black text-white">IW</div>
@@ -149,7 +149,7 @@ export default function GstInvoiceFormatPage() {
                   <p className="text-xs text-slate-500">GSTIN: 29ABCDE1234F1Z5</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-3xl font-bold text-blue-600">TAX INVOICE</p>
+                  <p className="text-2xl font-bold text-blue-600 sm:text-3xl">TAX INVOICE</p>
                   <p className="text-xs text-slate-500">GST-2026-001</p>
                 </div>
               </div>
@@ -165,10 +165,10 @@ export default function GstInvoiceFormatPage() {
                 </div>
               </div>
               <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 text-sm">
-                <div className="grid grid-cols-[1fr_70px_90px] bg-slate-950 px-3 py-2 text-xs font-semibold uppercase text-white">
+                <div className="grid grid-cols-[minmax(0,1fr)_50px_80px] gap-2 bg-slate-950 px-3 py-2 text-xs font-semibold uppercase text-white sm:grid-cols-[minmax(0,1fr)_70px_90px]">
                   <span>Description</span><span>GST</span><span className="text-right">Total</span>
                 </div>
-                <div className="grid grid-cols-[1fr_70px_90px] px-3 py-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_50px_80px] gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_70px_90px]">
                   <span>Professional service</span><span>18%</span><span className="text-right">₹47,200</span>
                 </div>
               </div>
@@ -177,9 +177,9 @@ export default function GstInvoiceFormatPage() {
         </div>
       </section>
 
-      <article className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-          <div className="space-y-8">
+      <article className="mx-auto w-full min-w-0 max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="min-w-0 space-y-8">
             <Section title="What is GST invoice format and template?">
               <p>
                 GST invoice format is the standard invoice structure used to show GST details on a sale of goods or services in India. A practical GST invoice includes supplier details, buyer details, GSTIN, invoice number, invoice date, item or service description, HSN or SAC code, taxable value, GST rate, CGST/SGST or IGST amount and total invoice value.
@@ -286,7 +286,7 @@ export default function GstInvoiceFormatPage() {
             </Section>
           </div>
 
-          <aside className="lg:sticky lg:top-6">
+          <aside className="min-w-0 lg:sticky lg:top-6">
             <div className="rounded-3xl border border-cyan-300/20 bg-cyan-300/[0.07] p-5">
               <h2 className="text-xl font-semibold">Create the actual GST invoice</h2>
               <p className="mt-3 text-sm leading-6 text-slate-300">
@@ -319,9 +319,9 @@ export default function GstInvoiceFormatPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-[2rem] border border-white/10 bg-white/[0.035] p-5 sm:p-7">
-      <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">{title}</h2>
-      <div className="mt-4 space-y-4 text-sm leading-7 text-slate-300">{children}</div>
+    <section className="min-w-0 max-w-full rounded-[2rem] border border-white/10 bg-white/[0.035] p-5 sm:p-7">
+      <h2 className="break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">{title}</h2>
+      <div className="mt-4 min-w-0 space-y-4 break-words text-sm leading-7 text-slate-300">{children}</div>
     </section>
   );
 }

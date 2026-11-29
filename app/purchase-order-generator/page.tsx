@@ -129,15 +129,17 @@ const relatedTools = [
 
 export default function PurchaseOrderGeneratorPage() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-950 text-white">
       <JsonLd data={[faqSchema(), softwareSchema(), breadcrumbSchema(), howToSchema()]} />
-      <section className="mx-auto max-w-7xl px-5 py-5 sm:px-6 sm:py-6">
+      <PurchaseOrderGeneratorClient />
+
+      <section className="mx-auto w-full min-w-0 max-w-7xl border-t border-white/10 px-5 py-5 sm:px-6 sm:py-6">
 
 
-        <div className="grid gap-10 py-12 lg:grid-cols-[1fr_460px] lg:items-center">
-          <div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center">
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">purchase order generator</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Purchase Order Generator</h1>
+            <h2 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Purchase Order Generator</h2>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
               Create professional purchase orders online with supplier details, item rows, quantities, pricing, GST fields and PDF-ready formatting.
             </p>
@@ -157,8 +159,8 @@ export default function PurchaseOrderGeneratorPage() {
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-5 shadow-2xl shadow-black/30">
-            <div className="rounded-3xl bg-white p-6 text-slate-950">
+          <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.05] p-5 shadow-2xl shadow-black/30">
+            <div className="min-w-0 rounded-3xl bg-white p-6 text-slate-950">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-100 text-cyan-700">
@@ -168,7 +170,7 @@ export default function PurchaseOrderGeneratorPage() {
                   <p className="text-xs text-slate-500">buyer@example.com</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-2xl font-bold text-cyan-700">PURCHASE ORDER</p>
+                  <p className="text-xl font-bold text-cyan-700 sm:text-2xl">PURCHASE ORDER</p>
                   <p className="text-xs text-slate-500">PO-2026-001</p>
                 </div>
               </div>
@@ -178,10 +180,10 @@ export default function PurchaseOrderGeneratorPage() {
                 <p className="text-xs text-slate-500">Expected delivery: 12 June 2026</p>
               </div>
               <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 text-sm">
-                <div className="grid grid-cols-[1fr_60px_90px] bg-slate-950 px-3 py-2 text-xs font-semibold uppercase text-white">
+                <div className="grid grid-cols-[minmax(0,1fr)_45px_80px] gap-1 bg-slate-950 px-3 py-2 text-xs font-semibold uppercase text-white sm:grid-cols-[minmax(0,1fr)_60px_90px]">
                   <span>Item</span><span>Qty</span><span className="text-right">Amount</span>
                 </div>
-                <div className="grid grid-cols-[1fr_60px_90px] px-3 py-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_45px_80px] gap-1 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_60px_90px]">
                   <span>Office Chairs</span><span>10</span><span className="text-right">₹50,000</span>
                 </div>
               </div>
@@ -193,8 +195,6 @@ export default function PurchaseOrderGeneratorPage() {
           </div>
         </div>
       </section>
-
-      <PurchaseOrderGeneratorClient />
 
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6">
         <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6">

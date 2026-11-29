@@ -208,13 +208,13 @@ export function PurchaseOrderGeneratorClient({
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6" id={isQuotation ? "quotation-tool" : "purchase-order-tool"}>
-      <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
+    <section className="mx-auto w-full min-w-0 max-w-7xl scroll-mt-20 px-5 py-8 sm:px-6 sm:py-10" id={isQuotation ? "quotation-tool" : "purchase-order-tool"}>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+          <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="min-w-0">
               <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">Tool builder</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight">Create a {isQuotation ? "quotation" : "purchase order"} online</h2>
+              <h1 className="mt-3 break-words text-3xl font-semibold tracking-tight">Create a {isQuotation ? "quotation" : "purchase order"} online</h1>
             </div>
             <button
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200"
@@ -324,19 +324,19 @@ export function PurchaseOrderGeneratorClient({
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start" id="po-document">
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-4">
-            <div className="rounded-3xl bg-white p-5 text-slate-950 shadow-2xl">
-              <div className="flex items-start justify-between gap-4">
-                <div>
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start" id="po-document">
+          <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.05] p-4">
+            <div className="min-w-0 rounded-3xl bg-white p-5 text-slate-950 shadow-2xl">
+              <div className="flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row">
+                <div className="min-w-0">
                   <div className="h-10 w-10 rounded-2xl bg-cyan-600" />
                   <h3 className="mt-4 text-xl font-bold">{buyer.name || "Buyer business"}</h3>
                   <p className="text-xs text-slate-500">{buyer.email}</p>
                   <p className="mt-1 text-xs text-slate-500">{buyer.address}</p>
                   <p className="mt-1 text-xs text-slate-500">GSTIN: {buyer.gstin || "-"}</p>
                 </div>
-                <div className="text-right">
-                  <p className="text-2xl font-bold text-cyan-700">{documentTitle}</p>
+                <div className="min-w-0 text-left sm:text-right">
+                  <p className="text-xl font-bold text-cyan-700 sm:text-2xl">{documentTitle}</p>
                   <p className="text-sm text-slate-500">{poNumber}</p>
                 </div>
               </div>
@@ -356,11 +356,11 @@ export function PurchaseOrderGeneratorClient({
               </div>
 
               <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 text-sm">
-                <div className="grid grid-cols-[1fr_50px_80px_80px] bg-slate-950 px-3 py-2 text-xs font-semibold uppercase text-white">
+                <div className="grid grid-cols-[minmax(0,1fr)_38px_48px_72px] gap-1 bg-slate-950 px-3 py-2 text-[10px] font-semibold uppercase text-white sm:grid-cols-[minmax(0,1fr)_50px_80px_80px] sm:text-xs">
                   <span>Item</span><span>Qty</span><span>Tax</span><span className="text-right">Amount</span>
                 </div>
                 {items.map((item) => (
-                  <div className="grid grid-cols-[1fr_50px_80px_80px] border-t border-slate-100 px-3 py-3" key={item.id}>
+                  <div className="grid grid-cols-[minmax(0,1fr)_38px_48px_72px] gap-1 border-t border-slate-100 px-3 py-3 text-xs sm:grid-cols-[minmax(0,1fr)_50px_80px_80px] sm:text-sm" key={item.id}>
                     <span>
                       <span className="block font-semibold">{item.name || "Item name"}</span>
                       <span className="block text-xs text-slate-500">{item.description}</span>

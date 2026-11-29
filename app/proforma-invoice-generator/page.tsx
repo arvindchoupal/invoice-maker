@@ -91,7 +91,7 @@ const schemas = [
 
 export default function ProformaInvoiceGeneratorPage() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-950 text-white">
       <JsonLd data={schemas} />
       <ProformaInvoiceGeneratorClient />
 
@@ -99,7 +99,7 @@ export default function ProformaInvoiceGeneratorPage() {
         <div className="grid gap-10 py-12 lg:grid-cols-[1fr_430px] lg:items-center">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">Free proforma invoice generator India</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Create a proforma invoice and download PDF</h1>
+            <h2 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Create a proforma invoice and download PDF</h2>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">Prepare an invoice-style preview with GST, advance amount, validity and terms. Share the PDF for approval, then convert it into a final invoice without entering everything again.</p>
             <a className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200" href="#proforma-tool">Create free proforma <ArrowRight className="h-4 w-4" /></a>
             <div className="mt-5 flex flex-wrap gap-2">{["No signup", "GST ready", "Logo & signature", "PDF download"].map((badge) => <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1 text-xs font-semibold text-slate-300" key={badge}>✓ {badge}</span>)}</div>

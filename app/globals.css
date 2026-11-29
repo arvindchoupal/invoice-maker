@@ -526,4 +526,5 @@ html.dark .invoice-home .homepage-sticky-header { background: rgb(15 20 29 / 92%
 html.dark .global-site-header { background:rgb(15 20 29 / 94%); border-bottom-color:#ffffff14; }
 .global-site-header nav a { line-height:1.35; }
 html { scroll-padding-top:88px; }
+#delivery-challan-tool > div > * { min-width: 0; }
 @media print { .global-site-header { display:none; } }

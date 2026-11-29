@@ -2,6 +2,38 @@
 
 This file is append-only. Use India Standard Time. If an older entry needs correction, add a new correction entry instead of rewriting history.
 
+## 2026-11-29 19:45 IST — Cash memo generator supporting content expansion
+
+### Status
+
+- Implementation status: completed locally; not deployed.
+- Target URL: `https://invoicewala.shop/tools/cash-memo-generator`.
+- No keyword-volume claims were added because the connected OpenSEO keyword research credits were exhausted during research.
+
+### Files changed
+
+- `app/tools/cash-memo-generator/page.tsx`
+  - Added cash memo format guidance, a clearly labeled illustrative sample, cash memo vs invoice vs receipt comparison, India GST context, and a practical creation workflow.
+  - Expanded FAQs around fields, customer details, UPI/card use and bill books.
+  - Added contextual links to bill book, GST invoice, invoice maker and receipt pages.
+- `components/tools/WorkflowToolPage.tsx`
+  - Added an optional below-tool SEO content slot; existing pages remain unchanged unless they pass content to it.
+
+### Preserved
+
+- Route, title/meta description, canonical, H1, structured data types, cash memo tool functionality and tool-first placement.
+- Existing page sections and internal links.
+
+### Rationale
+
+The new sections answer practical format and document-choice questions for shop owners and connect the cash memo to existing bill-book and invoice resources. GST wording stays qualified: the generator does not determine statutory document choice or certify compliance.
+
+### Verification and follow-up
+
+- `git diff --check` and targeted lint: pending.
+- Deployment/live verification: pending; this change is not deployed.
+- Review Search Console for the target URL and its queries after deployment, using like-for-like 28-day windows once sufficient impressions accumulate.
+
 ## 2026-11-15 06:34:27 IST — `/free-invoice` content and image expansion
 
 ### Status

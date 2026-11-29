@@ -113,9 +113,9 @@ export default function DeliveryChallanGeneratorClient() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6" id="delivery-challan-tool">
-      <div className="grid gap-6 lg:grid-cols-[1.08fr_0.92fr]">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+    <section className="mx-auto w-full min-w-0 max-w-7xl px-5 py-12 sm:px-6" id="delivery-challan-tool">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+        <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.04] p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div><p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">Challan builder</p><h2 className="mt-3 text-3xl font-semibold">Enter delivery details</h2></div>
             <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-4 text-sm font-semibold text-slate-950 hover:bg-cyan-200" onClick={downloadPdf} type="button"><Download className="h-4 w-4" />Download PDF</button>

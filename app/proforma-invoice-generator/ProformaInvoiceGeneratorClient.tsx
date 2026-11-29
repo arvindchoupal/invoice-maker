@@ -280,7 +280,7 @@ export function ProformaInvoiceGeneratorClient() {
       <div className="grid min-w-0 gap-5 sm:gap-6 lg:grid-cols-[1.08fr_0.92fr]">
         <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:rounded-[2rem] sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 sm:text-sm">Free browser tool</p><h2 className="mt-2 text-2xl font-semibold leading-tight sm:mt-3 sm:text-3xl">Create your proforma invoice</h2></div>
+            <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300 sm:text-sm">Free browser tool</p><h1 className="mt-2 text-2xl font-semibold leading-tight sm:mt-3 sm:text-3xl">Create your proforma invoice</h1></div>
             <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
               <button className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-white/15 px-2 text-sm font-semibold sm:px-4" onClick={loadSample} type="button"><RotateCcw className="h-4 w-4 shrink-0" /><span>Load sample</span></button>
               <button className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-cyan-300 px-2 text-sm font-semibold text-slate-950 sm:px-4" onClick={downloadPdf} type="button"><Printer className="h-4 w-4 shrink-0" /><span>Download PDF</span></button>

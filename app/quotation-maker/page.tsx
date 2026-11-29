@@ -98,14 +98,16 @@ const features = [
 
 export default function QuotationMakerPage() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-950 text-white">
       <JsonLd data={schemas} />
-      <section className="mx-auto max-w-7xl px-5 py-5 sm:px-6 sm:py-6">
+      <PurchaseOrderGeneratorClient documentType="quotation" />
 
-        <div className="grid gap-10 py-12 lg:grid-cols-[1fr_430px] lg:items-center">
-          <div>
+      <section className="mx-auto w-full min-w-0 max-w-7xl border-t border-white/10 px-5 py-5 sm:px-6 sm:py-6">
+
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_430px] lg:items-center">
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">Free quotation generator India</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Free Quotation Generator Online</h1>
+            <h2 className="mt-4 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Free Quotation Generator Online</h2>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
               Use this online quotation maker to create a professional GST quote with customer details, item pricing, discount, validity and terms, then download a clean PDF.
             </p>
@@ -118,7 +120,7 @@ export default function QuotationMakerPage() {
               ))}
             </div>
           </div>
-          <div className="rounded-[2rem] border border-white/10 bg-white/[0.05] p-6">
+          <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.05] p-6">
             <FileCheck2 className="h-10 w-10 text-cyan-300" />
             <p className="mt-5 text-xs font-semibold uppercase tracking-widest text-slate-400">Quotation QT-2026-001</p>
             <h2 className="mt-2 text-2xl font-semibold">₹59,000 customer quote</h2>
@@ -133,11 +135,9 @@ export default function QuotationMakerPage() {
         </div>
       </section>
 
-      <PurchaseOrderGeneratorClient documentType="quotation" />
-
       <section className="mx-auto max-w-7xl px-5 py-12 sm:px-6">
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-          <div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+          <div className="min-w-0">
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">How it works</p>
             <h2 className="mt-3 text-3xl font-semibold">Create a quotation online in four steps</h2>
             <p className="mt-4 leading-7 text-slate-400">

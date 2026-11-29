@@ -3,13 +3,13 @@ import type { ToolSeoContent as ToolSeoContentType } from "@/lib/tool-seo-conten
 
 export function ToolSeoContent({ content }: { content: ToolSeoContentType }) {
   return (
-    <section className="px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto grid max-w-7xl gap-8">
-        <div className="rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+    <section className="w-full min-w-0 overflow-x-clip px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-[minmax(0,1fr)] gap-8">
+        <div className="min-w-0 rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-cyan-300">Guide</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">{content.intro.title}</h2>
-          <div className="mt-5 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="space-y-4 text-sm leading-7 text-slate-300">
+          <div className="mt-5 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+            <div className="min-w-0 space-y-4 break-words text-sm leading-7 text-slate-300">
               {content.intro.body.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}

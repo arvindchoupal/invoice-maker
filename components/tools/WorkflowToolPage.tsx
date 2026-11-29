@@ -17,6 +17,8 @@ export function WorkflowToolPage({
   steps,
   faqs,
   related,
+  toolFirst = false,
+  seoContent,
 }: {
   eyebrow: string;
   title: string;
@@ -29,26 +31,33 @@ export function WorkflowToolPage({
   steps: string[];
   faqs: Array<[string, string]>;
   related: RelatedLink[];
+  toolFirst?: boolean;
+  seoContent?: ReactNode;
 }) {
+  const introSection = (
+    <section className="bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.15),transparent_35%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.12),transparent_32%)] px-5 pb-4 pt-8 sm:px-6 sm:pb-5 sm:pt-10">
+      <div className="mx-auto w-full min-w-0 max-w-7xl">
+        <p className="text-sm font-bold uppercase tracking-[0.2em] text-cyan-300">{eyebrow}</p>
+        <h1 className="mt-3 max-w-5xl break-words text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
+        <p className="mt-4 max-w-3xl text-base leading-7 text-slate-300 sm:text-lg">{intro}</p>
+      </div>
+    </section>
+  );
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      <section className="border-b border-white/10 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,0.15),transparent_35%),radial-gradient(circle_at_top_right,rgba(59,130,246,0.12),transparent_32%)] px-5 py-14 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-cyan-300">{eyebrow}</p>
-          <h1 className="mt-4 max-w-5xl text-4xl font-semibold tracking-tight sm:text-6xl">{title}</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-300">{intro}</p>
-          <div className="mt-7 grid gap-3 sm:grid-cols-3">
+    <main className="min-h-screen w-full min-w-0 overflow-x-clip bg-slate-950 text-white">
+      {toolFirst ? <>{children}{introSection}</> : <>{introSection}{children}</>}
+      {seoContent}
+
+      <section className="border-y border-white/10 bg-white/[0.025] px-5 py-8 sm:px-6">
+        <div className="mx-auto grid w-full min-w-0 max-w-7xl gap-3 sm:grid-cols-3">
             {highlights.map((highlight) => (
               <div className="flex gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-sm text-slate-200" key={highlight}>
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
                 <span>{highlight}</span>
               </div>
             ))}
-          </div>
         </div>
       </section>
-
-      {children}
 
       <section className="mx-auto grid max-w-7xl gap-7 px-5 py-14 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
