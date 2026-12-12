@@ -26,6 +26,10 @@ export default function SignupPage() {
   async function finishSignup(data: { token: string; user: unknown }) {
     setSession(data.token, data.user);
     const hasDraft = !!getPublicInvoiceDraft();
+    // Shopkeepers who came from the Dukaan page go back there after signing in.
+    const next = sessionStorage.getItem("invoicewala_next");
+    if (next) sessionStorage.removeItem("invoicewala_next");
+    if (next === "/dukaan" && !hasDraft) { router.push(next); return; }
     let savedDraft;
     try { savedDraft = await attachPublicInvoiceDraft(); }
     catch { router.push("/free-invoice?saveError=1"); return; }
