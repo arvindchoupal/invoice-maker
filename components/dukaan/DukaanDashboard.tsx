@@ -99,6 +99,8 @@ function Setup({ onDone }: { onDone: () => void }) {
     try {
       await api("/dukaan/shop", { method: "POST", body: JSON.stringify({ name, whatsapp, address, deliveryFee: 0, freeDeliveryFrom: 0 }) });
       sessionStorage.setItem("dukaan_open_starter", "1");
+      // A new shop goes live by itself as soon as its first items are added.
+      localStorage.setItem("dukaan_auto_publish", "1");
       onDone();
     } catch (err) { setError(message(err)); setBusy(false); }
   }
@@ -130,6 +132,16 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
     try { await api("/dukaan/shop", { method: "PUT", body: JSON.stringify({ ...shop, published }) }); await reload(); }
     catch (err) { setError(message(err)); }
     finally { setBusy(false); }
+  }
+  // Right after setup, the shop goes live by itself once its first items are saved.
+  async function afterItemsChange(refresh?: boolean) {
+    if (!shop.published && localStorage.getItem("dukaan_auto_publish")) {
+      try {
+        await api("/dukaan/shop", { method: "PUT", body: JSON.stringify({ ...shop, published: true }) });
+        localStorage.removeItem("dukaan_auto_publish");
+      } catch (err) { setError(message(err)); }
+    }
+    await reload(refresh);
   }
   const share = `https://wa.me/?text=${encodeURIComponent(`🛒 Ab ${shop.name} se ghar baithe saaman mangwaiye! Yahan order karein: ${link}`)}`;
   const trialLeft = subscription && subscription.status === "trial" && subscription.billingLive ? subscription.trialDaysLeft : null;
@@ -164,7 +176,7 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
       <button type="button" aria-pressed={tab === "shop"} onClick={() => setTab("shop")}>⚙️ Dukaan</button>
       <button type="button" aria-pressed={tab === "plan"} onClick={() => setTab("plan")}>💳 Plan</button>
     </nav>
-    {tab === "items" && <ItemsTab items={me.items} reload={reload} />}
+    {tab === "items" && <ItemsTab items={me.items} reload={afterItemsChange} />}
     {tab === "orders" && <OrdersTab onChange={() => void reload()} />}
     {tab === "shop" && <ShopTab shop={shop} reload={reload} />}
     {tab === "plan" && subscription && <PlanTab subscription={subscription} reload={reload} />}
