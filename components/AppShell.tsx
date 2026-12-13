@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isInvoiceEditor = pathname === "/invoices/new" || /^\/invoices\/[^/]+\/edit$/.test(pathname);
   const compactSidebar = isInvoiceEditor ? !editorSidebarExpanded : sidebarCollapsed;
-  const visibleNav = user?.role === "admin" ? [...nav, { href: "/admin/email", label: "Email users", icon: Mail }] : nav;
+  const visibleNav = user?.role === "admin" ? [...nav, { href: "/admin/dukaan", label: "Dukaan admin", icon: Store }, { href: "/admin/email", label: "Email users", icon: Mail }] : nav;
   const currentNav = visibleNav.find((item) => pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href)));
   const routeDetail = routeDetails(pathname);
   const CurrentPageIcon = routeDetail?.icon ?? currentNav?.icon ?? LayoutDashboard;
