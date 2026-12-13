@@ -43,7 +43,7 @@ export default function DukaanDashboard() {
     <header className={styles.bar}><div className={`${styles.wrap} ${styles.barIn}`}>
       <Link className={styles.brand} href="/dukaan"><span aria-hidden="true">🏪</span>InvoiceWala Dukaan</Link>
       <div className={styles.barRight}>
-        <Link className={styles.ghost} href="/demo/kirana">👀 Demo</Link>
+        {token ? <Link className={styles.ghost} href="/dashboard">← Dashboard</Link> : <Link className={styles.ghost} href="/demo/kirana">👀 Demo</Link>}
         {token && <button type="button" className={styles.ghost} onClick={() => { clearSession(); setMe(null); }}>Logout</button>}
       </div>
     </div></header>

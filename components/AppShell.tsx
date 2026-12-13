@@ -18,6 +18,7 @@ import {
   PanelLeftClose,
   Plus,
   Settings,
+  Store,
   Users,
   X,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const nav = [
   { href: "/bookkeeping", label: "Bookkeeping", icon: BarChart3 },
   { href: "/recurring", label: "Recurring", icon: CreditCard },
   { href: "/reports", label: "Reports", icon: Download },
+  { href: "/dukaan", label: "Dukaan", icon: Store },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
