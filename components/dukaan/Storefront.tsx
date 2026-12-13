@@ -17,6 +17,14 @@ type Props = {
   onOrder: (input: OrderInput) => Promise<OrderResult>;
 };
 
+/** Indian mobile as people type it ("098765 43210", "+91 98765-43210") → 10 digits; the server reads it the same way. */
+const mobileDigits = (value: string) => {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  return digits;
+};
+
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase() || "D";
 
 function Art({ item, className }: { item: DukaanItem; className: string }) {
@@ -67,7 +75,7 @@ export default function Storefront({ shop, items, demo = false, top, bottom, onO
   async function placeOrder() {
     setError("");
     if (!demo && (name.trim().length < 2 || address.trim().length < 5)) { setError("Apna naam aur poora pata likhiye, taaki saaman sahi ghar pahunche."); return; }
-    if (!demo && !/^(91)?[6-9]\d{9}$/.test(phone.replace(/\D/g, ""))) { setError("Apna 10 digit mobile number likhiye, taaki dukaan wale aapse baat kar sakein."); return; }
+    if (!demo && !/^[6-9]\d{9}$/.test(mobileDigits(phone))) { setError("Apna 10 digit mobile number likhiye, taaki dukaan wale aapse baat kar sakein."); return; }
     setBusy(true);
     try {
       const result = await onOrder({ name: name.trim(), phone: phone.trim(), address: address.trim(), payment: pay, lines });
