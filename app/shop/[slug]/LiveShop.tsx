@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Storefront from "@/components/dukaan/Storefront";
 import styles from "@/components/dukaan/storefront.module.css";
 import { api } from "@/lib/api";
@@ -11,14 +12,20 @@ type State = { status: "loading" } | { status: "missing" } | { status: "closed";
 
 export default function LiveShop({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const router = useRouter();
 
   useEffect(() => {
     let alive = true;
-    api<{ shop: DukaanShop; items: DukaanItem[]; closed: boolean }>(`/dukaan/public/${encodeURIComponent(slug)}`)
-      .then(data => { if (alive) setState(data.closed ? { status: "closed", shop: data.shop } : { status: "ready", shop: data.shop, items: data.items }); })
+    api<{ shop: DukaanShop; items: DukaanItem[]; closed: boolean; redirect?: string }>(`/dukaan/public/${encodeURIComponent(slug)}`)
+      .then(data => {
+        if (!alive) return;
+        // The shop changed its link: an old QR or shared link moves to the new one.
+        if (data.redirect) { router.replace(`/shop/${encodeURIComponent(data.redirect)}`); return; }
+        setState(data.closed ? { status: "closed", shop: data.shop } : { status: "ready", shop: data.shop, items: data.items });
+      })
       .catch(() => { if (alive) setState({ status: "missing" }); });
     return () => { alive = false; };
-  }, [slug]);
+  }, [slug, router]);
 
   if (state.status === "loading") return <div className={`${styles.kiranaDemo} kirana-demo-root`}><div className={styles.closedBox}><p>Dukaan khul rahi hai… 🛒</p></div></div>;
   if (state.status === "missing") return <div className={`${styles.kiranaDemo} kirana-demo-root`}><div className={styles.closedBox}>

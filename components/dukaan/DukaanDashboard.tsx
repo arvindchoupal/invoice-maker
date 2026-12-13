@@ -203,7 +203,7 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
       </div>
       {qr && <div className={styles.qr}>
         <img src={qr} alt={`${shop.name} ka QR code`} />
-        <div><b>Counter par QR lagaiye</b><p className={styles.small}>Grahak scan karke seedha order karein.</p><a className={styles.ghost} href={qr} download={`${shop.slug}-qr.png`}>⬇️ QR download</a></div>
+        <div><b>Counter par QR lagaiye</b><p className={styles.small}>{shop.published ? "Grahak scan karke seedha order karein." : "⚠️ Dukaan abhi band hai: scan karne par grahak ko \"online order band hai\" dikhega. QR lagane se pehle dukaan chalu karein."}</p><a className={styles.ghost} href={qr} download={`${shop.slug}-qr.png`}>⬇️ QR download</a></div>
       </div>}
       {error && <div className={styles.error}>{error}</div>}
     </section>
@@ -431,7 +431,9 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
   const set = (changes: Partial<typeof form>) => { setForm(current => ({ ...current, ...changes })); setSaved(false); };
   const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
   async function save(event: React.FormEvent) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault();
+    if (form.slug !== shop.slug && !window.confirm(`Dukaan ka link badal kar invoicewala.shop/shop/${form.slug} karein?\n\nPurana link aur chhapa hua QR naye link par le jayenge. Phir bhi naya QR download karke laga dena behtar hai.`)) return;
+    setBusy(true); setError("");
     try {
       await api("/dukaan/shop", { method: "PUT", body: JSON.stringify({ ...form, deliveryFee: num(form.deliveryFee), freeDeliveryFrom: num(form.freeDeliveryFrom), minOrder: num(form.minOrder) }) });
       await reload(); setSaved(true);
@@ -442,7 +444,7 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
     <h2>Dukaan ki jaankari</h2>
     <form className={styles.form} onSubmit={save}>
       <label className={styles.field}>Dukaan ka naam<input required maxLength={120} value={form.name} onChange={e => set({ name: e.target.value })} /></label>
-      <label className={styles.field}>Dukaan ka link<input maxLength={60} value={form.slug} onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /><small>invoicewala.shop/shop/{form.slug || "…"} · link badla to purana link band ho jayega</small></label>
+      <label className={styles.field}>Dukaan ka link<input maxLength={60} value={form.slug} onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /><small>invoicewala.shop/shop/{form.slug || "…"} · link badla to purana link bhi naye par le jayega</small></label>
       <label className={styles.field}>WhatsApp number (order isi par aayenge)<input required inputMode="tel" maxLength={14} value={form.whatsapp} onChange={e => set({ whatsapp: e.target.value })} /></label>
       <label className={styles.field}>Pata<input maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} /></label>
       <div className={styles.row3}>
