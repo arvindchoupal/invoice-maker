@@ -20,6 +20,21 @@ function subscribeSession(onChange: () => void) {
   return () => { window.removeEventListener("invoicewala-session", onChange); window.removeEventListener("storage", onChange); };
 }
 
+/** A short two-tone chime for a new order; silent if the browser blocks audio. */
+function chime() {
+  try {
+    const ctx = new AudioContext();
+    [880, 1320].forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = freq; osc.connect(gain); gain.connect(ctx.destination);
+      const start = ctx.currentTime + i * 0.22;
+      gain.gain.setValueAtTime(0.25, start); gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+      osc.start(start); osc.stop(start + 0.2);
+    });
+    setTimeout(() => void ctx.close(), 1000);
+  } catch { /* no audio */ }
+}
+
 const message = (error: unknown) => error instanceof Error ? error.message : "Kuch gadbad hui. Dobara koshish karein.";
 
 /** The shopkeeper's side of Dukaan: sign in, set up the shop, add items, see orders, pay. */
@@ -143,6 +158,29 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
     }
     await reload(refresh);
   }
+  // New orders: check every 30 s while the page is open, ring and refresh when the count of new orders goes up.
+  const newOrders = me.orders?.new ?? 0;
+  useEffect(() => {
+    let last = newOrders;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const latest = await api<Me>("/dukaan/me");
+        const fresh = latest.orders?.new ?? 0;
+        if (fresh > last) { chime(); await reload(); }
+        else if (fresh !== last) await reload();
+        last = fresh;
+      } catch { /* a missed check is retried in 30 s */ }
+    };
+    const timer = setInterval(() => void check(), 30_000);
+    const onVisible = () => void check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
+  }, [newOrders, reload]);
+  useEffect(() => {
+    const base = "InvoiceWala Dukaan";
+    document.title = newOrders ? `(${newOrders}) Naya order · ${base}` : base;
+  }, [newOrders]);
   const share = `https://wa.me/?text=${encodeURIComponent(`🛒 Ab ${shop.name} se ghar baithe saaman mangwaiye! Yahan order karein: ${link}`)}`;
   const trialLeft = subscription && subscription.status === "trial" && subscription.billingLive ? subscription.trialDaysLeft : null;
 
@@ -177,7 +215,7 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
       <button type="button" aria-pressed={tab === "plan"} onClick={() => setTab("plan")}>💳 Plan</button>
     </nav>
     {tab === "items" && <ItemsTab items={me.items} reload={afterItemsChange} />}
-    {tab === "orders" && <OrdersTab onChange={() => void reload()} />}
+    {tab === "orders" && <OrdersTab newCount={newOrders} onChange={() => void reload()} />}
     {tab === "shop" && <ShopTab shop={shop} reload={reload} />}
     {tab === "plan" && subscription && <PlanTab subscription={subscription} reload={reload} />}
   </>;
@@ -343,7 +381,7 @@ const STATUS: Array<{ key: DukaanOrder["status"]; label: string }> = [
   { key: "new", label: "Naya" }, { key: "accepted", label: "Pakka" }, { key: "delivered", label: "Pahuncha diya" }, { key: "cancelled", label: "Radd" },
 ];
 
-function OrdersTab({ onChange }: { onChange: () => void }) {
+function OrdersTab({ newCount, onChange }: { newCount: number; onChange: () => void }) {
   const [orders, setOrders] = useState<DukaanOrder[] | null>(null);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -356,6 +394,8 @@ function OrdersTab({ onChange }: { onChange: () => void }) {
     document.addEventListener("visibilitychange", again);
     return () => document.removeEventListener("visibilitychange", again);
   }, [load]);
+  // The 30 s check in Manage saw a change in new orders: show them here too.
+  useEffect(() => { void Promise.resolve().then(load); }, [newCount, load]);
   async function setStatus(order: DukaanOrder, status: DukaanOrder["status"]) {
     try { await api(`/dukaan/orders/${order.id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }); await load(); onChange(); }
     catch (err) { setError(message(err)); }

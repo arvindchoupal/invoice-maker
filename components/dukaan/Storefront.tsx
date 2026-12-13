@@ -67,6 +67,7 @@ export default function Storefront({ shop, items, demo = false, top, bottom, onO
   async function placeOrder() {
     setError("");
     if (!demo && (name.trim().length < 2 || address.trim().length < 5)) { setError("Apna naam aur poora pata likhiye, taaki saaman sahi ghar pahunche."); return; }
+    if (!demo && !/^(91)?[6-9]\d{9}$/.test(phone.replace(/\D/g, ""))) { setError("Apna 10 digit mobile number likhiye, taaki dukaan wale aapse baat kar sakein."); return; }
     setBusy(true);
     try {
       const result = await onOrder({ name: name.trim(), phone: phone.trim(), address: address.trim(), payment: pay, lines });
@@ -198,7 +199,7 @@ export default function Storefront({ shop, items, demo = false, top, bottom, onO
           <b>Total</b><b>{rupee(subtotal + delivery)}</b>
         </div>
         <label className={styles.field}>Aapka naam<input value={name} onChange={e => setName(e.target.value)} placeholder="Jaise: Ramesh ji" autoComplete="name" maxLength={80} /></label>
-        {!demo && <label className={styles.field}>Mobile number (zaroori nahi)<input value={phone} onChange={e => setPhone(e.target.value)} placeholder="10 digit" inputMode="tel" autoComplete="tel" maxLength={14} /></label>}
+        {!demo && <label className={styles.field}>Mobile number<input required value={phone} onChange={e => setPhone(e.target.value)} placeholder="10 digit" inputMode="tel" autoComplete="tel" maxLength={14} /></label>}
         <label className={styles.field}>Ghar ka pata<input value={address} onChange={e => setAddress(e.target.value)} placeholder="Gali, makaan no., landmark" autoComplete="street-address" maxLength={300} /></label>
         <div className={styles.payRow} role="radiogroup" aria-label="Payment">
           <button type="button" role="radio" aria-checked={pay === "cod"} onClick={() => setPay("cod")}>💵 Cash on delivery</button>
