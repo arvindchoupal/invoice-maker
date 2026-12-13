@@ -73,9 +73,15 @@ export default function DukaanDashboard() {
   </div>;
 }
 
+/** Instagram, Facebook and similar in-app browsers: Google refuses sign-in inside them. */
+const inAppBrowser = () => typeof navigator !== "undefined" && /Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|Twitter/i.test(navigator.userAgent);
+const isAndroid = () => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
 function Landing() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Landing only renders in the browser (the server renders the loading line), so reading the user agent here is safe.
+  const [inApp] = useState(inAppBrowser);
   async function google(credential: string) {
     setBusy(true); setError("");
     try {
@@ -84,20 +90,55 @@ function Landing() {
     } catch (err) { setError(message(err)); setBusy(false); }
   }
   const remember = () => sessionStorage.setItem("invoicewala_next", "/dukaan");
-  return <section className={styles.hero}>
-    <h1>Apni kirana dukaan ko <em>online</em> laaiye</h1>
-    <p>Grahak ghar baithe aapka saaman dekhe aur order kare. Order seedha aapke WhatsApp par aata hai. 5 minute mein khud chalu karein.</p>
-    <div className={styles.priceBox}><small>{DUKAAN_PRICE.trialDays} din bilkul free, phir</small><b>₹{DUKAAN_PRICE.monthly}/mahina</b><small>ya ₹{DUKAAN_PRICE.yearly} saal ka · kabhi bhi band karein</small></div>
-    <div className={styles.loginBox}>
-      <GoogleSignInButton disabled={busy} onCredential={google} />
-      {error && <div className={styles.error}>{error}</div>}
-      <span className={styles.small}>Email se: <Link href="/login" onClick={remember}>Login</Link> · <Link href="/signup" onClick={remember}>Naya account</Link></span>
+  const chromeLink = "intent://invoicewala.shop/dukaan#Intent;scheme=https;package=com.android.chrome;end";
+
+  return <section className={styles.login}>
+    <div className={styles.loginIntro}>
+      <span className={styles.kicker}>🏪 Kirana dukaan ke liye</span>
+      <h1>Apni dukaan <em>online</em> laaiye</h1>
+      <p>Grahak phone se saaman chune, order seedha aapke WhatsApp par aaye.</p>
     </div>
+
+    <div className={styles.preview} aria-hidden="true">
+      <div className={styles.previewHead}><span>SK</span><div><b>Sharma Kirana</b><small>WhatsApp · abhi</small></div></div>
+      <div className={styles.previewBubble}>
+        <b>🛒 Naya order #1024</b>
+        <span>👤 Ramesh ji · 📍 Gali no. 4</span>
+        <span>2 × Chakki Atta 5 kg — ₹490</span>
+        <span>1 × Sarso Tel 1 L — ₹165</span>
+        <b>Total: ₹655 · Cash</b>
+      </div>
+    </div>
+
+    <div className={styles.loginCard}>
+      <h2>Login karke shuru karein</h2>
+      <p className={styles.small}>Naya ho ya purana InvoiceWala account, yahin se.</p>
+      <div className={styles.googleWrap}><GoogleSignInButton disabled={busy} onCredential={google} /></div>
+      {inApp && <div className={styles.inAppNote}>
+        <b>Google login na khule to?</b>
+        <span>Instagram ke andar Google login kabhi-kabhi nahi chalta. Page Chrome mein kholiye, ya neeche Email se login kariye.</span>
+        {isAndroid() ? <a className={styles.primary} href={chromeLink}>🌐 Chrome mein kholein</a>
+          : <span className={styles.small}>Upar ⋯ dabaiye → “Open in browser”.</span>}
+      </div>}
+      {error && <div className={styles.error}>{error}</div>}
+      <div className={styles.or}><span>ya email se</span></div>
+      <div className={styles.emailRow}>
+        <Link className={styles.primary} href="/signup" onClick={remember}>Naya account</Link>
+        <Link className={styles.ghost} href="/login" onClick={remember}>Login</Link>
+      </div>
+    </div>
+
+    <ol className={styles.steps}>
+      <li><b>1</b><span>Login</span></li>
+      <li><b>2</b><span>Saaman chuno, rate likho</span></li>
+      <li><b>3</b><span>Link aur QR share karo</span></li>
+    </ol>
+
     <div className={styles.benefits}>
-      <div className={styles.benefit}><b>🔗 Apna link aur QR</b><span>invoicewala.shop/shop/aapki-dukaan. WhatsApp status aur counter par lagaiye.</span></div>
-      <div className={styles.benefit}><b>💬 Order WhatsApp par</b><span>Naam, pata, saaman aur total likha hua order. Na likhna, na bhoolna.</span></div>
-      <div className={styles.benefit}><b>📋 40+ saaman tayaar</b><span>Atta, dal, tel… bas tick karo aur apna rate likho. Apni photo bhi daal sakte ho.</span></div>
-      <div className={styles.benefit}><b>📱 Sab phone se</b><span>Rate badlo, stock khatam karo, orders dekho. Koi computer nahi chahiye.</span></div>
+      <div className={styles.benefit}><b>🔗 Apna link aur QR</b><span>WhatsApp status aur counter par lagaiye.</span></div>
+      <div className={styles.benefit}><b>💬 Order WhatsApp par</b><span>Naam, pata, saaman aur total likha hua.</span></div>
+      <div className={styles.benefit}><b>📋 40+ saaman tayaar</b><span>Bas tick karo aur apna rate likho.</span></div>
+      <div className={styles.benefit}><b>📱 Sab phone se</b><span>Rate, stock aur orders, koi computer nahi.</span></div>
     </div>
     <Link className={styles.ghost} href="/demo/kirana">👀 Pehle demo dukaan dekhiye</Link>
   </section>;
@@ -207,6 +248,17 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
       </div>}
       {error && <div className={styles.error}>{error}</div>}
     </section>
+
+    {/* Pricing comes up only once the shop is set up and live, never before. */}
+    {shop.published && subscription && !["active", "authenticated"].includes(subscription.status) && <section className={`${styles.card} ${styles.priceCard}`}>
+      <div>
+        <b>{subscription.billingLive
+          ? subscription.hasAccess ? `🎁 Free trial: ${subscription.trialDaysLeft} din baaki` : "⚠️ Free trial khatam"
+          : "🎉 Abhi aapki dukaan free chal rahi hai"}</b>
+        <span>{subscription.billingLive ? "Phir" : `Baad mein ${DUKAAN_PRICE.trialDays} din free trial, phir`} sirf ₹{DUKAAN_PRICE.monthly}/mahina, ya ₹{DUKAAN_PRICE.yearly}/saal (₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina).</span>
+      </div>
+      <button type="button" className={styles.ghost} onClick={() => setTab("plan")}>💳 Plan dekhein</button>
+    </section>}
 
     <nav className={styles.tabs} aria-label="Dukaan">
       <button type="button" aria-pressed={tab === "items"} onClick={() => setTab("items")}>📦 Saaman ({me.items.length})</button>
@@ -480,7 +532,13 @@ function PlanTab({ subscription, reload }: { subscription: DukaanSubscription & 
   return <section className={styles.card}>
     <h2>Aapka plan</h2>
     {paid ? <p>✅ Plan chalu hai ({subscription.planKey === "yearly" ? `₹${DUKAAN_PRICE.yearly}/saal` : `₹${DUKAAN_PRICE.monthly}/mahina`}). {subscription.paidUntil ? `Agla payment: ${new Date(subscription.paidUntil).toLocaleDateString("en-IN")}` : ""}</p>
-      : !subscription.billingLive ? <p>🎉 Abhi aapki dukaan <b>free</b> chal rahi hai. Online payment shuru hone par yahan plan dikhega, aur {DUKAAN_PRICE.trialDays} din ka free trial milega.</p>
+      : !subscription.billingLive ? <>
+        <p>🎉 Abhi aapki dukaan <b>free</b> chal rahi hai. Online payment shuru hone par {DUKAAN_PRICE.trialDays} din ka free trial milega, uske baad yeh plan:</p>
+        <div className={styles.plans}>
+          <div className={styles.plan}><span>Mahina</span><b>₹{DUKAAN_PRICE.monthly}</b><small className={styles.small}>har mahine UPI autopay se</small></div>
+          <div className={`${styles.plan} ${styles.best}`}><span>Saal · sabse sasta</span><b>₹{DUKAAN_PRICE.yearly}</b><small className={styles.small}>₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina padta hai · 2 mahine free</small></div>
+        </div>
+      </>
       : subscription.hasAccess ? <p>Free trial: <b>{subscription.trialDaysLeft} din baaki</b>. Trial ke baad dukaan chalti rahe, iske liye plan le lijiye.</p>
       : <p className={styles.error}>Free trial khatam ho gaya, isliye grahak abhi order nahi kar pa rahe. Plan lete hi dukaan turant chalu ho jayegi.</p>}
     {!paid && subscription.billingLive && <div className={styles.plans}>
