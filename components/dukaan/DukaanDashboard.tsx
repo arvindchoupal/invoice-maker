@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
 import QRCode from "qrcode";
 import { ApiError, api, clearSession, getToken, setSession } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -10,7 +10,7 @@ import {
   CATEGORIES, DUKAAN_PRICE, STARTER_ITEMS, categoryEmoji, photoUrl, rupee, shopLink,
   type DukaanItem, type DukaanItemInput, type DukaanOrder, type DukaanShop, type DukaanSubscription,
 } from "@/lib/dukaan";
-import { DukaanAccount, DukaanBrand } from "./DukaanAccount";
+import { DukaanAccount, DukaanBrand, DukaanEmailForm } from "./DukaanAccount";
 import Storefront from "./Storefront";
 import { useDialogFocus } from "./useDialogFocus";
 import styles from "./dashboard.module.css";
@@ -53,27 +53,45 @@ const message = (error: unknown) => error instanceof Error ? error.message : "Ku
 export default function DukaanDashboard() {
   // null while rendering on the server, then the saved login token ("" when signed out).
   const token = useSyncExternalStore(subscribeSession, getToken, () => null);
-  const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState<{ token: string; me: Me } | null>(null);
+  const [loadError, setLoadError] = useState<{ token: string; message: string } | null>(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const me = loaded?.token === token ? loaded.me : null;
+  const error = loadError?.token === token ? loadError.message : "";
 
   const load = useCallback(async (refresh = false) => {
-    try { setMe(await api<Me>(`/dukaan/me${refresh ? "?refresh=1" : ""}`)); setError(""); }
-    catch (err) {
-      if (err instanceof ApiError && err.status === 401) { clearSession(); return; }
-      setError(message(err));
+    const requestToken = getToken();
+    if (!requestToken) return;
+    try {
+      const me = await api<Me>(`/dukaan/me${refresh ? "?refresh=1" : ""}`);
+      if (getToken() !== requestToken) return;
+      setLoaded({ token: requestToken, me });
+      setLoadError(null);
+      setNeedsSignIn(false);
+    } catch (err) {
+      if (getToken() !== requestToken) return;
+      if (err instanceof ApiError && err.status === 401) {
+        setNeedsSignIn(true);
+        setLoaded(null);
+        clearSession();
+        return;
+      }
+      setLoadError({ token: requestToken, message: message(err) });
     }
   }, []);
 
   useEffect(() => { if (token) void Promise.resolve().then(() => load(true)); }, [token, load]);
 
   function logout() {
+    setNeedsSignIn(false);
+    setLoaded(null);
+    setLoadError(null);
     clearSession();
-    setMe(null);
   }
 
-  if (token && me?.shop && !error) {
+  if (token && me?.shop) {
     return <div className={`${styles.root} kirana-demo-root`}>
-      <Manage me={{ ...me, shop: me.shop }} reload={load} onLogout={logout} />
+      <Manage key={token} me={{ ...me, shop: me.shop }} reload={load} onLogout={logout} loadError={error} />
     </div>;
   }
 
@@ -87,7 +105,7 @@ export default function DukaanDashboard() {
     </div></header>
     <div className={styles.wrap}>
       {token === null ? <p className={styles.empty}>Khul raha hai…</p>
-        : !token ? <Landing />
+        : !token ? <Landing needsSignIn={needsSignIn} />
         : error ? <div className={styles.error}>{error} <button type="button" className={styles.ghost} onClick={() => void load()}>Dobara</button></div>
         : !me ? <p className={styles.empty}>Aapki dukaan khul rahi hai…</p>
         : <Setup onDone={() => void load()} />}
@@ -99,39 +117,62 @@ export default function DukaanDashboard() {
 const inAppBrowser = () => typeof navigator !== "undefined" && /Instagram|FBAN|FBAV|FB_IAB|Line\/|Snapchat|Twitter/i.test(navigator.userAgent);
 const isAndroid = () => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 
-function Landing() {
+function Landing({ needsSignIn }: { needsSignIn: boolean }) {
+  const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const googleAvailable = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
-  // Landing only renders in the browser (the server renders the loading line), so reading the user agent here is safe.
+  // The user agent is only needed once the signed-out screen renders in the browser.
   const [inApp] = useState(inAppBrowser);
-  async function google(credential: string) {
-    setBusy(true); setError("");
+
+  async function authenticate(method: "login" | "signup" | "google", fields: Record<string, FormDataEntryValue | null>) {
+    setBusy(true);
+    setError("");
     try {
-      const data = await api<{ token: string; user: unknown }>("/auth/google", { method: "POST", body: JSON.stringify({ credential }) });
+      const data = await api<{ token: string; user: unknown }>(`/auth/${method}`, { method: "POST", body: JSON.stringify(fields) });
       setSession(data.token, data.user);
-    } catch (err) { setError(message(err)); setBusy(false); }
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
   }
-  const chromeLink = "intent://invoicewala.shop/dukaan#Intent;scheme=https;package=com.android.chrome;end";
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const fields = new FormData(event.currentTarget);
+    void authenticate(signup ? "signup" : "login", {
+      email: fields.get("email"),
+      password: fields.get("password"),
+      ...(signup ? { name: fields.get("name") } : {}),
+    });
+  }
+
+  function switchMode(next: boolean) {
+    setSignup(next);
+    setError("");
+  }
 
   return <DukaanAccount>
-    <div className={styles.loginCard}>
-      <h2>Login karke shuru karein</h2>
-      <p className={styles.small}>Naya ho ya purana InvoiceWala account, yahin se.</p>
-      {googleAvailable && <div className={styles.googleWrap}><GoogleSignInButton disabled={busy} onCredential={google} /></div>}
-      {googleAvailable && inApp && <div className={styles.inAppNote}>
-        <b>Google login na khule to?</b>
-        <span>Instagram ke andar Google login kabhi-kabhi nahi chalta. Page Chrome mein kholiye, ya neeche Email se login kariye.</span>
-        {isAndroid() ? <a className={styles.primary} href={chromeLink}>🌐 Chrome mein kholein</a>
-          : <span className={styles.small}>Upar ⋯ dabaiye → “Open in browser”.</span>}
-      </div>}
-      {error && <div className={styles.error}>{error}</div>}
-      {googleAvailable && <div className={styles.or}>ya email se</div>}
-      <div className={styles.emailRow}>
-        <Link className={styles.primary} href="/signup?from=dukaan">Naya account</Link>
-        <Link className={styles.ghost} href="/login?from=dukaan">Login</Link>
+    <section className={styles.loginCard}>
+      <h2>{signup ? "Apna account banaiye" : needsSignIn ? "Dobara login karein" : "Dukaan mein login karein"}</h2>
+      {needsSignIn && !signup && <p className={styles.sessionNotice} role="status">Aapka session ab valid nahi hai. Usi account se login karke apni dukaan par wapas jaayein.</p>}
+      <div className={styles.accountSwitch} role="group" aria-label="Dukaan account">
+        <button type="button" aria-pressed={signup} disabled={busy} onClick={() => switchMode(true)}>Naya account</button>
+        <button type="button" aria-pressed={!signup} disabled={busy} onClick={() => switchMode(false)}>Login</button>
       </div>
-    </div>
+      {googleAvailable && <>
+        {inApp ? <p className={styles.inAppNote}>
+          Instagram ya Facebook ke andar email se login karein.
+          {isAndroid() && <a className={styles.ghost} href="intent://invoicewala.shop/dukaan#Intent;scheme=https;package=com.android.chrome;end">Chrome mein kholein</a>}
+        </p> : <>
+          <GoogleSignInButton disabled={busy} onCredential={credential => authenticate("google", { credential })} />
+          <div className={styles.or}>ya email se</div>
+        </>}
+      </>}
+      <DukaanEmailForm signup={signup} busy={busy} error={error} onSubmit={submit} />
+    </section>
   </DukaanAccount>;
 }
 
@@ -161,7 +202,7 @@ function Setup({ onDone }: { onDone: () => void }) {
   </section></DukaanAccount>;
 }
 
-function Manage({ me, reload, onLogout }: { me: Me & { shop: DukaanShop }; reload: (refresh?: boolean) => Promise<void>; onLogout: () => void }) {
+function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanShop }; reload: (refresh?: boolean) => Promise<void>; onLogout: () => void; loadError: string }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [preview, setPreview] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -218,7 +259,9 @@ function Manage({ me, reload, onLogout }: { me: Me & { shop: DukaanShop }; reloa
         if (fresh > last) { chime(); await reload(); }
         else if (fresh !== last) await reload();
         last = fresh;
-      } catch { /* a missed check is retried in 30 s */ }
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) await reload();
+      }
     };
     const timer = setInterval(() => void check(), 30_000);
     const onVisible = () => void check();
@@ -286,7 +329,11 @@ function Manage({ me, reload, onLogout }: { me: Me & { shop: DukaanShop }; reloa
         </a> : <button type="button" className={`${styles.ghost} ${styles.storeLink}`} inert={menuOpen} onClick={() => setPreview(true)}>Preview</button>}
       </header>
       <main className={styles.workspaceContent} inert={menuOpen}>
-        <p className={styles.sectionDescription}>{active.description}</p>
+        {tab !== "plan" && <p className={styles.sectionDescription}>{active.description}</p>}
+        {loadError && <div className={styles.refreshNotice} role="status">
+          <span>Dukaan ki nayi jaankari load nahi hui.</span>
+          <button type="button" className={styles.ghost} onClick={() => void reload(true)}>Dobara load karein</button>
+        </div>}
         {error && <div className={styles.error} role="alert">{error}</div>}
         {tab === "overview" && <>
           <div className={styles.metrics}>
@@ -341,7 +388,7 @@ function Manage({ me, reload, onLogout }: { me: Me & { shop: DukaanShop }; reloa
         {tab === "orders" && <OrdersTab newCount={newOrders} onChange={() => void reload()} />}
         {tab === "shop" && <ShopTab shop={shop} reload={reload} />}
         {tab === "plan" && (subscription
-          ? <PlanTab subscription={subscription} reload={reload} />
+          ? <PlanTab subscription={subscription} reload={reload} shopPublished={shop.published} onNavigate={setTab} />
           : <p className={styles.empty}>Abhi koi plan nahi hai.</p>)}
       </main>
     </div>
@@ -709,36 +756,102 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
   </section>;
 }
 
-function PlanTab({ subscription, reload }: { subscription: DukaanSubscription & { billingLive?: boolean }; reload: (refresh?: boolean) => Promise<void> }) {
-  const [busy, setBusy] = useState<string>("");
+const billingOptions = [
+  { key: "monthly", name: "Monthly", price: DUKAAN_PRICE.monthly, interval: "mahina", detail: "Har mahine bill hoga." },
+  { key: "yearly", name: "Yearly", price: DUKAAN_PRICE.yearly, interval: "saal", detail: `Lagbhag ₹${Math.round(DUKAAN_PRICE.yearly / 12)}/mahina.` },
+] as const;
+type BillingOption = (typeof billingOptions)[number]["key"];
+
+function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
+  subscription: DukaanSubscription & { billingLive?: boolean };
+  reload: (refresh?: boolean) => Promise<void>;
+  shopPublished: boolean;
+  onNavigate: (tab: Tab) => void;
+}) {
+  const [busy, setBusy] = useState<BillingOption | null>(null);
   const [error, setError] = useState("");
   const paid = subscription.status === "active" || subscription.status === "authenticated";
-  async function subscribe(planKey: "monthly" | "yearly") {
-    setBusy(planKey); setError("");
+  const earlyAccess = !paid && !subscription.billingLive;
+  const hasAccess = earlyAccess || subscription.hasAccess;
+  const currentPlan = billingOptions.find(option => option.key === subscription.planKey);
+  const title = paid ? currentPlan ? `${currentPlan.name} plan` : "Paid plan" : earlyAccess ? "Free access" : hasAccess ? "Free trial" : "Free trial khatam";
+  const paidUntil = subscription.paidUntil ? new Date(subscription.paidUntil) : null;
+  const date = paidUntil && Number.isFinite(paidUntil.getTime()) ? new Intl.DateTimeFormat("en-IN", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
+  }).format(paidUntil) : null;
+  const billingNote = paid ? date ? `Paid access ${date} tak hai.` : "Aapka subscription record ho gaya hai."
+    : earlyAccess ? `Paid plans launch hone par ${DUKAAN_PRICE.trialDays} din ka free trial milega.`
+    : hasAccess ? "Trial ke baad plan lekar online orders jaari rakhein."
+    : "Online orders dobara lene ke liye plan chunein.";
+  const savings = DUKAAN_PRICE.monthly * 12 - DUKAAN_PRICE.yearly;
+
+  async function subscribe(planKey: BillingOption) {
+    setBusy(planKey);
+    setError("");
     try {
       const { checkoutUrl } = await api<{ checkoutUrl: string }>("/dukaan/billing/subscribe", { method: "POST", body: JSON.stringify({ planKey }) });
-      window.location.href = checkoutUrl;
-    } catch (err) { setError(message(err)); setBusy(""); }
+      window.location.assign(checkoutUrl);
+    } catch (err) {
+      setError(message(err));
+      setBusy(null);
+    }
   }
-  return <section className={styles.card}>
-    <h2>Aapka plan</h2>
-    {paid ? <p>Plan chalu hai ({subscription.planKey === "yearly" ? `₹${DUKAAN_PRICE.yearly}/saal` : `₹${DUKAAN_PRICE.monthly}/mahina`}). {subscription.paidUntil ? `Agla payment: ${new Date(subscription.paidUntil).toLocaleDateString("en-IN")}` : ""}</p>
-      : !subscription.billingLive ? <>
-        <p>Abhi aapki dukaan <b>free</b> chal rahi hai. Online payment shuru hone par {DUKAAN_PRICE.trialDays} din ka free trial milega, uske baad yeh plan:</p>
-        <div className={styles.plans}>
-          <div className={styles.plan}><span>Mahina</span><b>₹{DUKAAN_PRICE.monthly}</b><small className={styles.small}>har mahine UPI autopay se</small></div>
-          <div className={`${styles.plan} ${styles.best}`}><span>Saal · sabse sasta</span><b>₹{DUKAAN_PRICE.yearly}</b><small className={styles.small}>₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina padta hai · 2 mahine free</small></div>
+
+  return <div className={styles.billingWorkspace}>
+    <section className={styles.billingSummary} aria-labelledby="current-plan">
+      <div className={styles.billingOverview}>
+        <span className={styles.billingIcon}><CreditCard size={23} aria-hidden="true" /></span>
+        <div>
+          <p className={styles.currentPlanLabel}>Aapka current plan</p>
+          <h2 id="current-plan">{title}</h2>
+          <p>{billingNote}</p>
         </div>
-      </>
-      : subscription.hasAccess ? <p>Free trial: <b>{subscription.trialDaysLeft} din baaki</b>. Trial ke baad dukaan chalti rahe, iske liye plan le lijiye.</p>
-      : <p className={styles.error}>Free trial khatam ho gaya, isliye grahak abhi order nahi kar pa rahe. Plan lete hi dukaan turant chalu ho jayegi.</p>}
-    {!paid && subscription.billingLive && <div className={styles.plans}>
-      <div className={styles.plan}><span>Mahina</span><b>₹{DUKAAN_PRICE.monthly}</b><small className={styles.small}>har mahine UPI autopay se</small>
-        <button type="button" className={styles.primary} disabled={Boolean(busy)} onClick={() => void subscribe("monthly")}>{busy === "monthly" ? "Khul raha hai…" : "Monthly plan lein"}</button></div>
-      <div className={`${styles.plan} ${styles.best}`}><span>Saal · sabse sasta</span><b>₹{DUKAAN_PRICE.yearly}</b><small className={styles.small}>₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina padta hai · 2 mahine free</small>
-        <button type="button" className={`${styles.primary} ${styles.green}`} disabled={Boolean(busy)} onClick={() => void subscribe("yearly")}>{busy === "yearly" ? "Khul raha hai…" : "Yearly plan lein"}</button></div>
-    </div>}
-    {error && <div className={styles.error}>{error}</div>}
-    {subscription.subscriptionId && !paid && <button type="button" className={styles.ghost} style={{ marginTop: 10 }} onClick={() => void reload(true)}>Payment kar diya? Status dobara dekhein</button>}
-  </section>;
+      </div>
+      <dl className={styles.billingFacts}>
+        <div>
+          <dt>{paid ? "Plan ka rate" : earlyAccess ? "Abhi ka charge" : "Trial status"}</dt>
+          <dd>{paid ? currentPlan ? `₹${currentPlan.price}/${currentPlan.interval}` : "Paid" : earlyAccess ? "₹0" : hasAccess ? `${subscription.trialDaysLeft} din baaki` : "Khatam"}</dd>
+        </div>
+        <div>
+          <dt>Online orders</dt>
+          <dd><span className={`${styles.billingDot} ${shopPublished && hasAccess ? styles.billingDotLive : ""}`} aria-hidden="true" />{shopPublished && hasAccess ? "Chalu" : "Band"}</dd>
+        </div>
+      </dl>
+    </section>
+
+    {!paid && <section className={styles.billingOptions} aria-labelledby="billing-options">
+      <div className={styles.billingHeading}>
+        <div><h2 id="billing-options">Plan options</h2><p>{earlyAccess ? "Paid billing shuru hone ke baad ye options milenge." : "Monthly ya yearly billing chunein."}</p></div>
+        {earlyAccess && <span className={`${styles.pill} ${styles.warn}`}>Billing abhi band</span>}
+      </div>
+      <div className={styles.billingGrid}>
+        {billingOptions.map(option => <article key={option.key} className={styles.billingOption} data-yearly={option.key === "yearly"}>
+          <div className={styles.billingOptionTop}>
+            <span className={styles.billingPlanIcon}><CalendarDays size={18} aria-hidden="true" /></span>
+            <h3>{option.name}</h3>
+            {option.key === "yearly" && <span className={styles.savingsBadge}>₹{savings} ki bachat</span>}
+          </div>
+          <p className={styles.billingPrice}><strong>₹{option.price}</strong><span>/ {option.interval}</span></p>
+          <p className={styles.billingDetail}>{option.detail}</p>
+          {!earlyAccess && <button type="button" className={option.key === "yearly" ? styles.primary : styles.ghost} disabled={busy !== null} onClick={() => void subscribe(option.key)}>
+            {busy === option.key ? "Checkout khul raha hai…" : `${option.name} plan lein`}
+            {busy !== option.key && <ArrowRight size={16} aria-hidden="true" />}
+          </button>}
+        </article>)}
+      </div>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {subscription.subscriptionId && <button type="button" className={styles.ghost} onClick={() => void reload(true)}>Payment status check karein</button>}
+    </section>}
+
+    {hasAccess && <section className={styles.billingNext} aria-label="Dukaan ka agla kadam">
+      <span className={styles.billingIcon}>{shopPublished ? <QrCode size={21} aria-hidden="true" /> : <Store size={21} aria-hidden="true" />}</span>
+      <div>
+        <h2>{shopPublished ? "Dukaan grahakon ke saath share karein" : "Dukaan setup poora karein"}</h2>
+        <p>{shopPublished ? "WhatsApp link bhejein ya counter ke liye QR download karein." : "Catalog aur rates review karke dukaan publish karein."}</p>
+      </div>
+      <button type="button" className={styles.ghost} onClick={() => onNavigate(shopPublished ? "sharing" : "overview")}>
+        {shopPublished ? "Link aur QR dekhein" : "Setup dekhein"}<ArrowRight size={16} aria-hidden="true" />
+      </button>
+    </section>}
+  </div>;
 }

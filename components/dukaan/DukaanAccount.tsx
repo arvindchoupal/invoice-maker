@@ -46,20 +46,24 @@ export function DukaanEmailAccount({ signup, busy, error, onSubmit, onGoogle }: 
         <GoogleSignInButton disabled={busy} onCredential={onGoogle} />
         <div className={styles.or}>ya email se</div>
       </>}
-      <form className={styles.form} onSubmit={onSubmit}>
-        {signup && <label className={styles.field}>Aapka naam<input name="name" autoComplete="name" required /></label>}
-        <label className={styles.field}>Email<input name="email" type="email" autoComplete="email" required /></label>
-        <label className={styles.field}>
-          Password
-          <input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} required />
-          {signup && <small>Kam se kam 8 characters.</small>}
-        </label>
-        {!signup && <Link className={styles.textLink} href="/forgot-password?from=dukaan">Password bhool gaye?</Link>}
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <button className={styles.primary} disabled={busy}>{busy ? "Ek pal…" : signup ? "Account banayein" : "Login karein"}</button>
-      </form>
+      <DukaanEmailForm signup={signup} busy={busy} error={error} onSubmit={onSubmit} />
     </section>
   </DukaanAccountPage>;
+}
+
+export function DukaanEmailForm({ signup, busy, error, onSubmit }: Omit<EmailAccountProps, "onGoogle">) {
+  return <form className={styles.form} onSubmit={onSubmit}>
+    {signup && <label className={styles.field}>Aapka naam<input name="name" autoComplete="name" required /></label>}
+    <label className={styles.field}>Email<input name="email" type="email" autoComplete="email" required /></label>
+    <label className={styles.field}>
+      Password
+      <input name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} required />
+      {signup && <small>Kam se kam 8 characters.</small>}
+    </label>
+    {!signup && <Link className={styles.textLink} href="/forgot-password?from=dukaan">Password bhool gaye?</Link>}
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    <button className={styles.primary} disabled={busy}>{busy ? "Ek pal…" : signup ? "Account banayein" : "Login karein"}</button>
+  </form>;
 }
 
 export function DukaanAccountPage({ children }: { children: ReactNode }) {
