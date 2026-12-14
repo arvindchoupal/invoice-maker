@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ArrowLeft, ArrowUpRight, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
 import QRCode from "qrcode";
 import { ApiError, api, clearSession, getToken, setSession } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -9,10 +10,21 @@ import {
   CATEGORIES, DUKAAN_PRICE, STARTER_ITEMS, categoryEmoji, photoUrl, rupee, shopLink,
   type DukaanItem, type DukaanItemInput, type DukaanOrder, type DukaanShop, type DukaanSubscription,
 } from "@/lib/dukaan";
+import { DukaanAccount, DukaanBrand } from "./DukaanAccount";
+import Storefront from "./Storefront";
+import { useDialogFocus } from "./useDialogFocus";
 import styles from "./dashboard.module.css";
 
 type Me = { shop: DukaanShop | null; items: DukaanItem[]; subscription: (DukaanSubscription & { billingLive?: boolean }) | null; orders?: { total: number; new: number } };
-type Tab = "items" | "orders" | "shop" | "plan";
+const sections = {
+  overview: { title: "Overview", description: "Dukaan ka status, link aur QR code", icon: LayoutDashboard },
+  items: { title: "Saaman", description: "Catalog, rate aur stock sambhaliye", icon: Package },
+  sharing: { title: "Link aur QR", description: "Storefront WhatsApp par bhejein ya counter par QR lagaiye", icon: QrCode },
+  orders: { title: "Orders", description: "Grahakon ke orders dekhein aur sambhaliye", icon: ClipboardList },
+  shop: { title: "Shop settings", description: "Dukaan ki details, delivery aur UPI", icon: Settings },
+  plan: { title: "Plan", description: "Apni dukaan ka plan dekhein", icon: CreditCard },
+};
+type Tab = keyof typeof sections;
 
 function subscribeSession(onChange: () => void) {
   window.addEventListener("invoicewala-session", onChange);
@@ -54,12 +66,23 @@ export default function DukaanDashboard() {
 
   useEffect(() => { if (token) void Promise.resolve().then(() => load(true)); }, [token, load]);
 
-  return <div className={`${styles.root} kirana-demo-root`}>
+  function logout() {
+    clearSession();
+    setMe(null);
+  }
+
+  if (token && me?.shop && !error) {
+    return <div className={`${styles.root} kirana-demo-root`}>
+      <Manage me={{ ...me, shop: me.shop }} reload={load} onLogout={logout} />
+    </div>;
+  }
+
+  return <main className={`${styles.root} ${styles.account} kirana-demo-root`}>
     <header className={styles.bar}><div className={`${styles.wrap} ${styles.barIn}`}>
-      <Link className={styles.brand} href="/dukaan"><span aria-hidden="true">🏪</span>InvoiceWala Dukaan</Link>
+      <DukaanBrand />
       <div className={styles.barRight}>
-        {token ? <Link className={styles.ghost} href="/dashboard">← Dashboard</Link> : <Link className={styles.ghost} href="/demo/kirana">👀 Demo</Link>}
-        {token && <button type="button" className={styles.ghost} onClick={() => { clearSession(); setMe(null); }}>Logout</button>}
+        {token ? <Link className={styles.ghost} href="/dashboard">InvoiceWala</Link> : <Link className={styles.ghost} href="/demo/kirana">Demo dukaan</Link>}
+        {token && <button type="button" className={styles.ghost} onClick={logout}>Logout</button>}
       </div>
     </div></header>
     <div className={styles.wrap}>
@@ -67,10 +90,9 @@ export default function DukaanDashboard() {
         : !token ? <Landing />
         : error ? <div className={styles.error}>{error} <button type="button" className={styles.ghost} onClick={() => void load()}>Dobara</button></div>
         : !me ? <p className={styles.empty}>Aapki dukaan khul rahi hai…</p>
-        : !me.shop ? <Setup onDone={() => void load()} />
-        : <Manage me={me as Me & { shop: DukaanShop }} reload={load} />}
+        : <Setup onDone={() => void load()} />}
     </div>
-  </div>;
+  </main>;
 }
 
 /** Instagram, Facebook and similar in-app browsers: Google refuses sign-in inside them. */
@@ -80,6 +102,7 @@ const isAndroid = () => typeof navigator !== "undefined" && /Android/i.test(navi
 function Landing() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const googleAvailable = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
   // Landing only renders in the browser (the server renders the loading line), so reading the user agent here is safe.
   const [inApp] = useState(inAppBrowser);
   async function google(credential: string) {
@@ -89,59 +112,27 @@ function Landing() {
       setSession(data.token, data.user);
     } catch (err) { setError(message(err)); setBusy(false); }
   }
-  const remember = () => sessionStorage.setItem("invoicewala_next", "/dukaan");
   const chromeLink = "intent://invoicewala.shop/dukaan#Intent;scheme=https;package=com.android.chrome;end";
 
-  return <section className={styles.login}>
-    <div className={styles.loginIntro}>
-      <span className={styles.kicker}>🏪 Kirana dukaan ke liye</span>
-      <h1>Apni dukaan <em>online</em> laaiye</h1>
-      <p>Grahak phone se saaman chune, order seedha aapke WhatsApp par aaye.</p>
-    </div>
-
-    <div className={styles.preview} aria-hidden="true">
-      <div className={styles.previewHead}><span>SK</span><div><b>Sharma Kirana</b><small>WhatsApp · abhi</small></div></div>
-      <div className={styles.previewBubble}>
-        <b>🛒 Naya order #1024</b>
-        <span>👤 Ramesh ji · 📍 Gali no. 4</span>
-        <span>2 × Chakki Atta 5 kg — ₹490</span>
-        <span>1 × Sarso Tel 1 L — ₹165</span>
-        <b>Total: ₹655 · Cash</b>
-      </div>
-    </div>
-
+  return <DukaanAccount>
     <div className={styles.loginCard}>
       <h2>Login karke shuru karein</h2>
       <p className={styles.small}>Naya ho ya purana InvoiceWala account, yahin se.</p>
-      <div className={styles.googleWrap}><GoogleSignInButton disabled={busy} onCredential={google} /></div>
-      {inApp && <div className={styles.inAppNote}>
+      {googleAvailable && <div className={styles.googleWrap}><GoogleSignInButton disabled={busy} onCredential={google} /></div>}
+      {googleAvailable && inApp && <div className={styles.inAppNote}>
         <b>Google login na khule to?</b>
         <span>Instagram ke andar Google login kabhi-kabhi nahi chalta. Page Chrome mein kholiye, ya neeche Email se login kariye.</span>
         {isAndroid() ? <a className={styles.primary} href={chromeLink}>🌐 Chrome mein kholein</a>
           : <span className={styles.small}>Upar ⋯ dabaiye → “Open in browser”.</span>}
       </div>}
       {error && <div className={styles.error}>{error}</div>}
-      <div className={styles.or}><span>ya email se</span></div>
+      {googleAvailable && <div className={styles.or}>ya email se</div>}
       <div className={styles.emailRow}>
-        <Link className={styles.primary} href="/signup" onClick={remember}>Naya account</Link>
-        <Link className={styles.ghost} href="/login" onClick={remember}>Login</Link>
+        <Link className={styles.primary} href="/signup?from=dukaan">Naya account</Link>
+        <Link className={styles.ghost} href="/login?from=dukaan">Login</Link>
       </div>
     </div>
-
-    <ol className={styles.steps}>
-      <li><b>1</b><span>Login</span></li>
-      <li><b>2</b><span>Saaman chuno, rate likho</span></li>
-      <li><b>3</b><span>Link aur QR share karo</span></li>
-    </ol>
-
-    <div className={styles.benefits}>
-      <div className={styles.benefit}><b>🔗 Apna link aur QR</b><span>WhatsApp status aur counter par lagaiye.</span></div>
-      <div className={styles.benefit}><b>💬 Order WhatsApp par</b><span>Naam, pata, saaman aur total likha hua.</span></div>
-      <div className={styles.benefit}><b>📋 40+ saaman tayaar</b><span>Bas tick karo aur apna rate likho.</span></div>
-      <div className={styles.benefit}><b>📱 Sab phone se</b><span>Rate, stock aur orders, koi computer nahi.</span></div>
-    </div>
-    <Link className={styles.ghost} href="/demo/kirana">👀 Pehle demo dukaan dekhiye</Link>
-  </section>;
+  </DukaanAccount>;
 }
 
 function Setup({ onDone }: { onDone: () => void }) {
@@ -154,34 +145,51 @@ function Setup({ onDone }: { onDone: () => void }) {
     event.preventDefault(); setBusy(true); setError("");
     try {
       await api("/dukaan/shop", { method: "POST", body: JSON.stringify({ name, whatsapp, address, deliveryFee: 0, freeDeliveryFrom: 0 }) });
-      sessionStorage.setItem("dukaan_open_starter", "1");
-      // A new shop goes live by itself as soon as its first items are added.
-      localStorage.setItem("dukaan_auto_publish", "1");
       onDone();
     } catch (err) { setError(message(err)); setBusy(false); }
   }
-  return <section className={styles.card}>
-    <h2>Chaliye, dukaan banate hain 🏪</h2>
-    <p>Bas teen cheezein. Baaki sab baad mein badal sakte hain.</p>
+  return <DukaanAccount setup><section className={styles.loginCard}>
+    <h2>Dukaan ki details</h2>
+    <p className={styles.small}>Bas teen cheezein. Baaki sab baad mein badal sakte hain.</p>
     <form className={styles.form} onSubmit={submit}>
       <label className={styles.field}>Dukaan ka naam<input required minLength={2} maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="Jaise: Sharma Kirana Store" /></label>
-      <label className={styles.field}>WhatsApp number (order isi par aayenge)<input required inputMode="tel" maxLength={14} value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="10 digit mobile number" /></label>
+      <label className={styles.field}>Dukaan ka WhatsApp number<input required inputMode="tel" maxLength={14} value={whatsapp} onChange={e => setWhatsapp(e.target.value)} placeholder="10 digit mobile number" /></label>
       <label className={styles.field}>Dukaan ka pata<input maxLength={300} value={address} onChange={e => setAddress(e.target.value)} placeholder="Jaise: Main Bazaar, Gali no. 3" /></label>
       {error && <div className={styles.error}>{error}</div>}
       <button className={styles.primary} disabled={busy}>{busy ? "Bana rahe hain…" : "Dukaan banayein →"}</button>
     </form>
-  </section>;
+  </section></DukaanAccount>;
 }
 
-function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refresh?: boolean) => Promise<void> }) {
-  const [tab, setTab] = useState<Tab>("items");
+function Manage({ me, reload, onLogout }: { me: Me & { shop: DukaanShop }; reload: (refresh?: boolean) => Promise<void>; onLogout: () => void }) {
+  const [tab, setTab] = useState<Tab>("overview");
+  const [preview, setPreview] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (menuOpen) navigation.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
+  }, [menuOpen]);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuToggle.current?.focus();
+  }
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 761px)");
+    function syncMenu() { if (desktop.matches) setMenuOpen(false); }
+    desktop.addEventListener("change", syncMenu);
+    return () => desktop.removeEventListener("change", syncMenu);
+  }, []);
+  const active = sections[tab];
+  const ActiveIcon = active.icon;
   const { shop, subscription } = me;
   const link = shopLink(shop.slug);
   const [qr, setQr] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copyMessage, setCopyMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { void QRCode.toDataURL(link, { width: 300, margin: 1 }).then(setQr).catch(() => setQr("")); }, [link]);
+  useEffect(() => { void QRCode.toDataURL(link, { width: 300, margin: 4 }).then(setQr).catch(() => setQr("")); }, [link]);
 
   async function publish(published: boolean) {
     setBusy(true); setError("");
@@ -189,16 +197,15 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
     catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
-  // Right after setup, the shop goes live by itself once its first items are saved.
-  async function afterItemsChange(refresh?: boolean) {
-    if (!shop.published && localStorage.getItem("dukaan_auto_publish")) {
-      try {
-        await api("/dukaan/shop", { method: "PUT", body: JSON.stringify({ ...shop, published: true }) });
-        localStorage.removeItem("dukaan_auto_publish");
-      } catch (err) { setError(message(err)); }
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopyMessage("Link copy ho gaya.");
+    } catch {
+      setCopyMessage("Copy nahi hua. Link ko select karke copy karein.");
     }
-    await reload(refresh);
   }
+
   // New orders: check every 30 s while the page is open, ring and refresh when the count of new orders goes up.
   const newOrders = me.orders?.new ?? 0;
   useEffect(() => {
@@ -223,66 +230,140 @@ function Manage({ me, reload }: { me: Me & { shop: DukaanShop }; reload: (refres
     document.title = newOrders ? `(${newOrders}) Naya order · ${base}` : base;
   }, [newOrders]);
   const share = `https://wa.me/?text=${encodeURIComponent(`🛒 Ab ${shop.name} se ghar baithe saaman mangwaiye! Yahan order karein: ${link}`)}`;
+  const hasStock = me.items.some(item => item.inStock);
+  const readyToOrder = shop.published && !(subscription?.billingLive && !subscription.hasAccess);
+  const steps = [
+    { label: "Dukaan ki details", done: true },
+    { label: "Saaman aur rates", done: hasStock },
+    { label: "Dukaan chalu", done: shop.published },
+    { label: "Pehla order", done: (me.orders?.total ?? 0) > 0 },
+  ];
   const trialLeft = subscription && subscription.status === "trial" && subscription.billingLive ? subscription.trialDaysLeft : null;
 
-  return <>
-    <section className={styles.card}>
-      <div className={styles.shopHead}>
-        <h1>{shop.name}</h1>
-        {shop.published ? <span className={`${styles.pill} ${styles.live}`}>● Live</span> : <span className={`${styles.pill} ${styles.off}`}>Abhi band</span>}
-        {subscription && !subscription.hasAccess && <span className={`${styles.pill} ${styles.warn}`}>Plan khatam</span>}
-        {trialLeft !== null && subscription?.hasAccess && <span className={`${styles.pill} ${styles.warn}`}>Free trial: {trialLeft} din baaki</span>}
-      </div>
-      {!shop.published && <>
-        <p style={{ margin: "10px 0" }}>{me.items.length ? "Saaman jud gaya. Ab dukaan chalu karein, taaki grahak order kar sakein." : "Pehle kuch saaman jodiye, phir dukaan chalu karein."}</p>
-        <button type="button" className={`${styles.primary} ${styles.green}`} disabled={busy || !me.items.length} onClick={() => void publish(true)}>✅ Dukaan chalu karein</button>
-      </>}
-      <div className={styles.linkRow}>
-        <a className={styles.link} href={`/shop/${shop.slug}`} target="_blank" rel="noopener noreferrer">{link.replace("https://", "")}</a>
-        <button type="button" className={styles.ghost} onClick={() => { void navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }); }}>{copied ? "✓ Copy ho gaya" : "📋 Copy"}</button>
-        <a className={styles.ghost} href={share} target="_blank" rel="noopener noreferrer">💬 WhatsApp par bhejein</a>
-      </div>
-      {qr && <div className={styles.qr}>
-        <img src={qr} alt={`${shop.name} ka QR code`} />
-        <div><b>Counter par QR lagaiye</b><p className={styles.small}>{shop.published ? "Grahak scan karke seedha order karein." : "⚠️ Dukaan abhi band hai: scan karne par grahak ko \"online order band hai\" dikhega. QR lagane se pehle dukaan chalu karein."}</p><a className={styles.ghost} href={qr} download={`${shop.slug}-qr.png`}>⬇️ QR download</a></div>
-      </div>}
-      {error && <div className={styles.error}>{error}</div>}
-    </section>
+  if (preview) return <Storefront
+    shop={shop}
+    items={me.items.filter(item => item.inStock)}
+    preview
+    top={<div className={styles.previewBar}><strong>Storefront preview</strong><button className={styles.ghost} type="button" onClick={() => setPreview(false)}>Dashboard par wapas</button></div>}
+  />;
 
-    {/* Pricing comes up only once the shop is set up and live, never before. */}
-    {shop.published && subscription && !["active", "authenticated"].includes(subscription.status) && <section className={`${styles.card} ${styles.priceCard}`}>
-      <div>
-        <b>{subscription.billingLive
-          ? subscription.hasAccess ? `🎁 Free trial: ${subscription.trialDaysLeft} din baaki` : "⚠️ Free trial khatam"
-          : "🎉 Abhi aapki dukaan free chal rahi hai"}</b>
-        <span>{subscription.billingLive ? "Phir" : `Baad mein ${DUKAAN_PRICE.trialDays} din free trial, phir`} sirf ₹{DUKAAN_PRICE.monthly}/mahina, ya ₹{DUKAAN_PRICE.yearly}/saal (₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina).</span>
+  return <div className={styles.workspace}>
+    <aside id="dukaan-sidebar" className={`${styles.sidebar} ${menuOpen ? styles.sidebarOpen : ""}`}
+      onKeyDown={event => { if (menuOpen && event.key === "Escape") closeMenu(); }}
+    >
+      <DukaanBrand />
+      <div className={styles.shopIdentity}>
+        <span className={styles.shopIcon}><Store size={19} aria-hidden="true" /></span>
+        <div><strong>{shop.name}</strong><small>{shop.published ? "Online dukaan" : "Abhi band"}</small></div>
       </div>
-      <button type="button" className={styles.ghost} onClick={() => setTab("plan")}>💳 Plan dekhein</button>
-    </section>}
-
-    <nav className={styles.tabs} aria-label="Dukaan">
-      <button type="button" aria-pressed={tab === "items"} onClick={() => setTab("items")}>📦 Saaman ({me.items.length})</button>
-      <button type="button" aria-pressed={tab === "orders"} onClick={() => setTab("orders")}>🧾 Order{me.orders?.new ? <span className={styles.badge}>{me.orders.new}</span> : null}</button>
-      <button type="button" aria-pressed={tab === "shop"} onClick={() => setTab("shop")}>⚙️ Dukaan</button>
-      <button type="button" aria-pressed={tab === "plan"} onClick={() => setTab("plan")}>💳 Plan</button>
-    </nav>
-    {tab === "items" && <ItemsTab items={me.items} reload={afterItemsChange} />}
-    {tab === "orders" && <OrdersTab newCount={newOrders} onChange={() => void reload()} />}
-    {tab === "shop" && <ShopTab shop={shop} reload={reload} />}
-    {tab === "plan" && subscription && <PlanTab subscription={subscription} reload={reload} />}
-  </>;
+      <nav ref={navigation} className={styles.navigation} aria-label="Dukaan">
+        {Object.entries(sections).map(([key, { title, icon: Icon }]) => <button
+          key={key}
+          type="button"
+          aria-current={tab === key ? "page" : undefined}
+          onClick={() => { setTab(key as Tab); if (menuOpen) closeMenu(); }}
+        >
+          <Icon size={18} aria-hidden="true" />
+          {title}
+          {key === "orders" && newOrders > 0 && <span className={styles.badge}>{newOrders}</span>}
+        </button>)}
+      </nav>
+      <div className={styles.sidebarFoot}>
+        <Link href="/dashboard"><ArrowLeft size={17} aria-hidden="true" /> InvoiceWala</Link>
+        <button type="button" onClick={onLogout}><LogOut size={17} aria-hidden="true" /> Logout</button>
+      </div>
+    </aside>
+    {menuOpen && <button type="button" className={styles.menuScrim} tabIndex={-1} aria-label="Menu band karein" onClick={closeMenu} />}
+    <div className={styles.workspaceMain}>
+      <header className={styles.topbar}>
+        <button type="button" ref={menuToggle} className={styles.menuButton} aria-controls="dukaan-sidebar" aria-expanded={menuOpen} aria-label={menuOpen ? "Menu band karein" : "Menu kholein"} onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <span className={styles.pageIcon}><ActiveIcon size={20} aria-hidden="true" /></span>
+        <div className={styles.pageTitle}><h1>{active.title}</h1><small>{shop.name}</small></div>
+        {shop.published ? <a className={`${styles.ghost} ${styles.storeLink}`} inert={menuOpen} href={`/shop/${shop.slug}`} target="_blank" rel="noopener noreferrer">
+          Dukaan dekhein <ArrowUpRight size={16} aria-hidden="true" />
+        </a> : <button type="button" className={`${styles.ghost} ${styles.storeLink}`} inert={menuOpen} onClick={() => setPreview(true)}>Preview</button>}
+      </header>
+      <main className={styles.workspaceContent} inert={menuOpen}>
+        <p className={styles.sectionDescription}>{active.description}</p>
+        {error && <div className={styles.error} role="alert">{error}</div>}
+        {tab === "overview" && <>
+          <div className={styles.metrics}>
+            <button type="button" onClick={() => setTab("orders")}><span>Naye orders</span><strong>{newOrders}</strong></button>
+            <button type="button" onClick={() => setTab("orders")}><span>Total orders</span><strong>{me.orders?.total ?? 0}</strong></button>
+            <button type="button" onClick={() => setTab("items")}><span>Stock mein</span><strong>{me.items.filter(item => item.inStock).length}</strong></button>
+            <button type="button" onClick={() => setTab("sharing")}><span>Online orders</span><strong>{readyToOrder ? "Chalu" : "Band"}</strong></button>
+          </div>
+          {(!readyToOrder || !me.orders?.total) && <section className={`${styles.card} ${styles.nextStep}`}>
+            <h2>{!hasStock ? "Saaman aur rates jodiye" : !shop.published ? "Dukaan publish karein" : readyToOrder ? "Apni dukaan share karein" : "Online orders phir se chalu karein"}</h2>
+            <p>{!hasStock ? "Tayaar catalog se chunein ya apna saaman jodein." : !shop.published ? "Publish karne se pehle storefront aur rates dekh lijiye." : readyToOrder ? "Link WhatsApp par share karein ya counter ke liye QR download karein." : "Apne plan ka status dekhein."}</p>
+            <ol className={styles.setupProgress}>
+              {steps.map(step => <li key={step.label} data-done={step.done}><span aria-hidden="true">{step.done ? "✓" : "○"}</span> {step.label}{step.done && <span className="sr-only"> — poora</span>}</li>)}
+            </ol>
+            <div className={styles.toolbar}>
+              {!hasStock ? <button className={styles.primary} onClick={() => setTab("items")}>Saaman jodein</button>
+                : !shop.published ? <>
+                  <button type="button" className={styles.ghost} onClick={() => setPreview(true)}>Storefront preview</button>
+                  <button className={styles.primary} disabled={busy} onClick={() => void publish(true)}>{busy ? "Publish ho raha hai…" : "Dukaan publish karein"}</button>
+                </> : <button className={styles.primary} onClick={() => setTab(readyToOrder ? "sharing" : "plan")}>{readyToOrder ? "Link aur QR dekhein" : "Plan dekhein"}</button>}
+            </div>
+          </section>}
+          {Boolean(me.orders?.total) && <OrdersTab newCount={newOrders} onChange={() => void reload()} recent onSeeAll={() => setTab("orders")} />}
+          {shop.published && subscription && !["active", "authenticated"].includes(subscription.status) && <section className={`${styles.card} ${styles.priceCard}`}>
+            <div><b>{subscription.billingLive ? trialLeft && subscription.hasAccess ? `Free trial · ${trialLeft} din baaki` : "Plan status dekhein" : "Dukaan free chal rahi hai"}</b><span>Mahina ₹{DUKAAN_PRICE.monthly} · Saal ₹{DUKAAN_PRICE.yearly}</span></div>
+            <button type="button" className={styles.ghost} onClick={() => setTab("plan")}>Plan dekhein</button>
+          </section>}
+        </>}
+        {tab === "sharing" && <section className={`${styles.card} ${styles.sharingCard}`}>
+          <div className={styles.shopHead}>
+            <h2>{shop.name}</h2>
+            <span className={`${styles.pill} ${readyToOrder ? styles.live : styles.off}`}>{readyToOrder ? "Online orders chalu" : "Online orders band"}</span>
+          </div>
+          <div className={styles.linkRow}>
+            <input className={styles.link} aria-label="Dukaan ka link" readOnly value={link} onFocus={event => event.currentTarget.select()} />
+            <button type="button" className={styles.ghost} onClick={() => void copyLink()}>Link copy karein</button>
+            <a className={styles.ghost} href={share} target="_blank" rel="noopener noreferrer">WhatsApp par share karein</a>
+          </div>
+          {copyMessage && <p className={styles.small} role="status">{copyMessage}</p>}
+          {qr && <div className={styles.poster} aria-hidden="true"><h2>{shop.name}</h2><p>Scan karke order karein</p><img src={qr} alt="" /><p>{link}</p></div>}
+          {qr && <div className={styles.qr}>
+            <img src={qr} alt={`${shop.name} ka QR code`} />
+            <div><b>Counter par QR lagaiye</b><p className={styles.small}>{readyToOrder ? "Grahak scan karke order de sakte hain." : "QR share karne se pehle online orders chalu karein."}</p>
+              <div className={styles.toolbar}>
+                <a className={styles.ghost} href={qr} download={`${shop.slug}-qr.png`}>QR download</a>
+                <button type="button" className={styles.ghost} onClick={() => window.print()}>Counter poster print karein</button>
+              </div>
+            </div>
+          </div>}
+        </section>}
+        {tab === "items" && <ItemsTab items={me.items} reload={reload} onReview={() => setTab("overview")} unpublished={!shop.published} />}
+        {tab === "orders" && <OrdersTab newCount={newOrders} onChange={() => void reload()} />}
+        {tab === "shop" && <ShopTab shop={shop} reload={reload} />}
+        {tab === "plan" && (subscription
+          ? <PlanTab subscription={subscription} reload={reload} />
+          : <p className={styles.empty}>Abhi koi plan nahi hai.</p>)}
+      </main>
+    </div>
+  </div>;
 }
 
-const emptyItem = (): DukaanItemInput => ({ name: "", nameHi: "", category: "Atta-Chawal", unit: "", price: 0, mrp: null, photo: "", emoji: "", inStock: true, sortOrder: 0 });
+const emptyItem = (): DukaanItemInput => ({ name: "", nameHi: "", category: "Other", unit: "", price: 0, mrp: null, photo: "", emoji: "", inStock: true, sortOrder: 0 });
 
-function ItemsTab({ items, reload }: { items: DukaanItem[]; reload: (refresh?: boolean) => Promise<void> }) {
+function ItemsTab({ items, reload, onReview, unpublished }: { items: DukaanItem[]; reload: (refresh?: boolean) => Promise<void>; onReview: () => void; unpublished: boolean }) {
   const [editing, setEditing] = useState<{ id?: number; item: DukaanItemInput } | null>(null);
-  // Right after the shop is made, the ready-made list opens by itself.
-  const [starter, setStarter] = useState(() => typeof window !== "undefined" && Boolean(sessionStorage.getItem("dukaan_open_starter")));
+  const [starter, setStarter] = useState(false);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  useEffect(() => { sessionStorage.removeItem("dukaan_open_starter"); }, []);
-  const shown = items.filter(item => !query.trim() || `${item.name} ${item.nameHi}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const [category, setCategory] = useState("");
+  const [stock, setStock] = useState("");
+  const [editingRates, setEditingRates] = useState(false);
+  const categories = [...new Set(items.map(item => item.category))].sort();
+  const shown = items.filter(item =>
+    (!category || item.category === category)
+    && (!stock || item.inStock === (stock === "in"))
+    && `${item.name} ${item.nameHi}`.toLowerCase().includes(query.trim().toLowerCase())
+  );
 
   async function toggle(item: DukaanItem) {
     setError("");
@@ -292,12 +373,19 @@ function ItemsTab({ items, reload }: { items: DukaanItem[]; reload: (refresh?: b
 
   return <section>
     <div className={styles.toolbar}>
-      <button type="button" className={styles.primary} onClick={() => setStarter(true)}>📋 Tayaar list se jodein</button>
-      <button type="button" className={`${styles.primary} ${styles.green}`} onClick={() => setEditing({ item: emptyItem() })}>＋ Naya saaman</button>
+      <button type="button" className={styles.ghost} onClick={() => setStarter(true)}>Tayaar list se jodein</button>
+      <button type="button" className={styles.primary} onClick={() => setEditing({ item: emptyItem() })}>＋ Naya saaman</button>
+      {shown.length > 0 && <button type="button" className={styles.ghost} onClick={() => setEditingRates(true)}>Rates badlein</button>}
+      {unpublished && items.some(item => item.inStock) && <button type="button" className={styles.ghost} onClick={onReview}>Publish review karein</button>}
     </div>
-    {items.length > 8 && <label className={styles.field} style={{ marginBottom: 10 }}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="🔍 Saaman dhoondhiye" /></label>}
+    {items.length > 0 && <div className={styles.filters}>
+      <label className={styles.field}>Saaman dhoondhiye<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Naam se search karein" /></label>
+      <label className={styles.field}>Category<select value={category} onChange={event => setCategory(event.target.value)}><option value="">Sabhi categories</option>{categories.map(value => <option key={value}>{value}</option>)}</select></label>
+      <label className={styles.field}>Stock<select value={stock} onChange={event => setStock(event.target.value)}><option value="">Sabhi</option><option value="in">Stock mein</option><option value="out">Khatam</option></select></label>
+    </div>}
     {error && <div className={styles.error}>{error}</div>}
     {!items.length && <p className={styles.empty}>Abhi koi saaman nahi. “Tayaar list se jodein” dabaiye: 40+ aam saaman ek click mein.</p>}
+    {items.length > 0 && !shown.length && <p className={styles.empty}>Is filter mein saaman nahi mila.</p>}
     <div className={styles.items}>
       {shown.map(item => <div key={item.id} className={`${styles.item} ${item.inStock ? "" : styles.outOfStock}`}>
         <div className={styles.thumb} aria-hidden="true">{item.photo ? <img src={photoUrl(item.photo)} alt="" /> : (item.emoji || categoryEmoji(item.category))}</div>
@@ -308,12 +396,56 @@ function ItemsTab({ items, reload }: { items: DukaanItem[]; reload: (refresh?: b
         </div>
       </div>)}
     </div>
+    {editingRates && <RateSheet items={shown} onClose={() => setEditingRates(false)} onSaved={() => reload()} />}
     {editing && <ItemSheet initial={editing.item} id={editing.id} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
     {starter && <StarterSheet existing={items} onClose={() => setStarter(false)} onAdded={async () => { setStarter(false); await reload(); }} />}
   </section>;
 }
 
+function RateSheet({ items, onClose, onSaved }: { items: DukaanItem[]; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [changes, setChanges] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dialog = useDialogFocus(true, () => { if (!busy) onClose(); });
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const edited = items.filter(item => changes[item.id] !== undefined && Number(changes[item.id]) !== item.price);
+    const failed: number[] = [];
+    for (const item of edited) {
+      try {
+        await api(`/dukaan/items/${item.id}/price`, { method: "PATCH", body: JSON.stringify({ price: Number(changes[item.id]) }) });
+      } catch { failed.push(item.id); }
+    }
+    await onSaved();
+    setBusy(false);
+    if (failed.length) {
+      setChanges(current => Object.fromEntries(failed.map(id => [id, current[id]])));
+      setError(`${failed.length} rates save nahi hue. In rates ko dobara save karein.`);
+    } else onClose();
+  }
+
+  return <div className={styles.backdrop}>
+    <section ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Rates badlein">
+      <header className={styles.sheetHead}><h2>Rates badlein</h2><button type="button" className={styles.close} disabled={busy} onClick={onClose} aria-label="Band karein">×</button></header>
+      <form className={styles.form} onSubmit={save}>
+        {items.map(item => <label className={`${styles.field} ${styles.rateField}`} key={item.id}>
+          <span>{item.name} <small>{item.unit}</small></span>
+          <input aria-label={`${item.name} ka rate`} type="number" inputMode="decimal" min="0" max="1000000" step="0.01" required value={changes[item.id] ?? item.price} onChange={event => setChanges(current => ({ ...current, [item.id]: event.target.value }))} />
+        </label>)}
+        <div className={styles.stickyAction}>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+          <button className={styles.primary} disabled={busy || !Object.keys(changes).length}>{busy ? "Save ho raha hai…" : "Rates save karein"}</button>
+        </div>
+      </form>
+    </section>
+  </div>;
+}
+
 function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput; id?: number; onClose: () => void; onSaved: () => Promise<void> }) {
+  const dialog = useDialogFocus(true, onClose);
   const [item, setItem] = useState(initial);
   const [price, setPrice] = useState(initial.price ? String(initial.price) : "");
   const [mrp, setMrp] = useState(initial.mrp ? String(initial.mrp) : "");
@@ -348,7 +480,7 @@ function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput
   }
 
   return <div className={styles.backdrop} onClick={onClose}>
-    <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Saaman" onClick={e => e.stopPropagation()}>
+    <section ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Saaman" onClick={e => e.stopPropagation()}>
       <header className={styles.sheetHead}><h2>{id ? "Saaman badlein" : "Naya saaman"}</h2><button type="button" className={styles.close} onClick={onClose} aria-label="Band karein">×</button></header>
       <form className={styles.form} onSubmit={save}>
         <div className={styles.photoPick}>
@@ -384,6 +516,7 @@ function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput
 }
 
 function StarterSheet({ existing, onClose, onAdded }: { existing: DukaanItem[]; onClose: () => void; onAdded: () => Promise<void> }) {
+  const dialog = useDialogFocus(true, onClose);
   const have = useMemo(() => new Set(existing.map(item => item.name.toLowerCase())), [existing]);
   const options = STARTER_ITEMS.filter(item => !have.has(item.name.toLowerCase()));
   const [picked, setPicked] = useState<Record<string, boolean>>({});
@@ -391,6 +524,7 @@ function StarterSheet({ existing, onClose, onAdded }: { existing: DukaanItem[]; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const chosen = options.filter(item => picked[item.name]);
+  const [reviewed, setReviewed] = useState(false);
   const groups = CATEGORIES.map(c => ({ ...c, items: options.filter(item => item.category === c.label) })).filter(g => g.items.length);
 
   async function add() {
@@ -407,24 +541,24 @@ function StarterSheet({ existing, onClose, onAdded }: { existing: DukaanItem[]; 
   }
 
   return <div className={styles.backdrop} onClick={onClose}>
-    <section className={styles.sheet} role="dialog" aria-modal="true" aria-label="Tayaar saaman" onClick={e => e.stopPropagation()}>
+    <section ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Tayaar saaman" onClick={e => e.stopPropagation()}>
       <header className={styles.sheetHead}><h2>Tayaar saaman 📋</h2><button type="button" className={styles.close} onClick={onClose} aria-label="Band karein">×</button></header>
-      <p className={styles.small}>Jo saaman aap bechte hain unpar tick kariye aur apna rate likhiye. Rate baad mein bhi badal sakte hain.</p>
+      <p className={styles.small}>Suggested rates diye gaye hain. Saaman chuniye aur add karne se pehle har rate check karein.</p>
       {!options.length && <p className={styles.empty}>Saara tayaar saaman jud chuka hai 👍</p>}
-      {options.length > 0 && <button type="button" className={styles.ghost} onClick={() => setPicked(Object.fromEntries(options.map(item => [item.name, chosen.length < options.length])))}>{chosen.length < options.length ? "✓ Sab chunein" : "Sab hatayein"}</button>}
+      {options.length > 0 && <button type="button" className={styles.ghost} onClick={() => { setReviewed(false); setPicked(Object.fromEntries(options.map(item => [item.name, chosen.length < options.length]))); }}>{chosen.length < options.length ? "✓ Sab chunein" : "Sab hatayein"}</button>}
       <div className={styles.pickList}>
         {groups.map(group => <div key={group.label}>
           <div className={styles.pickCat}>{group.emoji} {group.label}</div>
           {group.items.map(item => <label key={item.name} className={styles.pick}>
-            <input type="checkbox" checked={Boolean(picked[item.name])} onChange={e => setPicked(p => ({ ...p, [item.name]: e.target.checked }))} />
+            <input type="checkbox" checked={Boolean(picked[item.name])} onChange={e => { setReviewed(false); setPicked(p => ({ ...p, [item.name]: e.target.checked })); }} />
             <span aria-hidden="true" style={{ fontSize: 24 }}>{item.emoji}</span>
             <span><b>{item.name}</b><br /><small>{item.unit}</small></span>
-            <input type="number" inputMode="decimal" min={0} aria-label={`${item.name} ka rate`} value={prices[item.name] ?? ""} onChange={e => { setPrices(p => ({ ...p, [item.name]: e.target.value })); setPicked(p => ({ ...p, [item.name]: true })); }} />
+            <input type="number" inputMode="decimal" min={0} aria-label={`${item.name} ka rate`} value={prices[item.name] ?? ""} onChange={e => { setReviewed(false); setPrices(p => ({ ...p, [item.name]: e.target.value })); setPicked(p => ({ ...p, [item.name]: true })); }} />
           </label>)}
         </div>)}
       </div>
       {error && <div className={styles.error}>{error}</div>}
-      <div className={styles.stickyAction}><button type="button" className={`${styles.primary} ${styles.green}`} style={{ width: "100%" }} disabled={busy || !chosen.length} onClick={() => void add()}>{busy ? "Jod rahe hain…" : `${chosen.length} saaman jodein`}</button></div>
+      <div className={styles.stickyAction}>{chosen.length > 0 && <label className={styles.toggle}><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} /> Maine chune hue saaman ke rates check kar liye hain</label>}<button type="button" className={styles.primary} style={{ width: "100%" }} disabled={busy || !chosen.length || !reviewed} onClick={() => void add()}>{busy ? "Jod rahe hain…" : `${chosen.length} saaman jodein`}</button></div>
     </section>
   </div>;
 }
@@ -433,45 +567,93 @@ const STATUS: Array<{ key: DukaanOrder["status"]; label: string }> = [
   { key: "new", label: "Naya" }, { key: "accepted", label: "Pakka" }, { key: "delivered", label: "Pahuncha diya" }, { key: "cancelled", label: "Radd" },
 ];
 
-function OrdersTab({ newCount, onChange }: { newCount: number; onChange: () => void }) {
+function OrdersTab({ newCount, onChange, recent = false, onSeeAll }: { newCount: number; onChange: () => void; recent?: boolean; onSeeAll?: () => void }) {
   const [orders, setOrders] = useState<DukaanOrder[] | null>(null);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<"all" | DukaanOrder["status"]>("all");
+  const [query, setQuery] = useState("");
+  const [opened, setOpened] = useState<number | null>(null);
+  const orderTrigger = useRef<HTMLButtonElement | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const dialog = useDialogFocus(opened !== null, () => { if (!busy) setOpened(null); }, orderTrigger);
+  const selected = orders?.find(order => order.id === opened);
   const load = useCallback(async () => {
     try { setOrders((await api<{ items: DukaanOrder[] }>("/dukaan/orders")).items); setError(""); }
     catch (err) { setError(message(err)); }
   }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [newCount, load]);
   useEffect(() => {
-    void Promise.resolve().then(load);
     const again = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", again);
     return () => document.removeEventListener("visibilitychange", again);
   }, [load]);
-  // The 30 s check in Manage saw a change in new orders: show them here too.
-  useEffect(() => { void Promise.resolve().then(load); }, [newCount, load]);
+
   async function setStatus(order: DukaanOrder, status: DukaanOrder["status"]) {
-    try { await api(`/dukaan/orders/${order.id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }); await load(); onChange(); }
+    setBusy(true);
+    try {
+      await api(`/dukaan/orders/${order.id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+      setConfirmCancel(false);
+      await load();
+      onChange();
+    }
     catch (err) { setError(message(err)); }
+    finally { setBusy(false); }
   }
-  return <section>
-    <div className={styles.toolbar}><button type="button" className={styles.ghost} onClick={() => void load()}>↻ Naye order dekhein</button></div>
-    {error && <div className={styles.error}>{error}</div>}
-    {orders === null ? <p className={styles.empty}>Order aa rahe hain…</p>
-      : !orders.length ? <p className={styles.empty}>Abhi koi order nahi. Dukaan ka link WhatsApp status aur groups mein bhejiye 🙂<br /><small>Grahak jab order karega, wo aapke WhatsApp par bhi aayega.</small></p>
-      : orders.map(order => {
-        const to = order.phone.length === 10 ? `91${order.phone}` : order.phone;
-        return <article key={order.id} className={`${styles.order} ${order.status === "new" ? styles.newOrder : ""}`}>
-          <div className={styles.orderTop}><b>#{order.orderNo} · {order.name}</b><span>{rupee(order.total)}</span></div>
-          <p className={styles.small}>{new Date(order.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} · {order.payment === "upi" ? "UPI" : "Cash"}</p>
-          <p>📍 {order.address}</p>
-          <ul>{order.items.map(line => <li key={line.id}>{line.qty} × {line.name}{line.unit ? ` (${line.unit})` : ""} — {rupee(line.amount)}</li>)}</ul>
-          {order.deliveryFee > 0 && <p className={styles.small}>Delivery {rupee(order.deliveryFee)}</p>}
-          <div className={styles.orderActions}>
-            {STATUS.map(s => <button key={s.key} type="button" aria-pressed={order.status === s.key} onClick={() => void setStatus(order, s.key)}>{s.label}</button>)}
-            {to && <a href={`https://wa.me/${to}`} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>}
-            {order.phone && <a href={`tel:${order.phone}`}>📞 Call</a>}
+
+  const shown = recent ? orders?.slice(0, 4) : orders?.filter(order =>
+    (filter === "all" || order.status === filter)
+    && `${order.orderNo} ${order.name} ${order.phone}`.toLowerCase().includes(query.trim().toLowerCase().replace(/^#/, ""))
+  );
+  const to = selected?.phone.length === 10 ? `91${selected.phone}` : selected?.phone;
+  const statusLabel = (status: DukaanOrder["status"]) => STATUS.find(item => item.key === status)?.label;
+
+  return <section className={styles.card}>
+    <div className={styles.queueHeading}>
+      <h2>{recent ? "Recent orders" : "Order queue"}</h2>
+      {recent ? <button type="button" className={styles.ghost} onClick={onSeeAll}>Sabhi orders dekhein</button>
+        : <button type="button" className={styles.ghost} onClick={() => void load()}>Refresh</button>}
+    </div>
+    {!recent && <div className={styles.filters}>
+      <label className={styles.field}>Order search<input type="search" placeholder="Order number, naam ya mobile" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label className={styles.field}>Status<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">Sabhi orders</option>{STATUS.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+    </div>}
+    {error && opened === null && <p className={styles.error} role="alert">{error}</p>}
+    {shown === undefined ? !error && <p className={styles.empty} role="status">Orders load ho rahe hain…</p>
+      : shown.length === 0 ? <p className={styles.empty}>{orders?.length ? "Is filter mein koi order nahi mila." : "Abhi koi order nahi aaya. Dukaan ka link grahakon ke saath share karein."}</p>
+      : <div className={styles.queue} inert={opened !== null}>{shown.map(order => <button type="button" key={order.id} className={styles.queueRow} onClick={event => { orderTrigger.current = event.currentTarget; setConfirmCancel(false); setOpened(order.id); }}>
+          <span><strong>#{order.orderNo} · {order.name}</strong><small>{new Date(order.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} · {order.payment === "upi" ? "UPI" : "Cash"}</small></span>
+          <span className={`${styles.pill} ${order.status === "delivered" ? styles.live : order.status === "new" ? styles.warn : styles.off}`}>{statusLabel(order.status)}</span>
+          <strong>{rupee(order.total)}</strong>
+        </button>)}</div>}
+    {selected && <div className={styles.backdrop}>
+      <section ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-label={`Order #${selected.orderNo}`}>
+        <header className={styles.sheetHead}><h2>Order #{selected.orderNo}</h2><button type="button" className={styles.close} disabled={busy} aria-label="Band karein" onClick={() => setOpened(null)}>×</button></header>
+        <div className={styles.order}>
+          <div className={styles.orderTop}><b>{selected.name}</b><span className={styles.pill}>{statusLabel(selected.status)}</span></div>
+          <p>{selected.address}</p>
+          <ul>{selected.items.map(line => <li key={line.id}>{line.qty} × {line.name}{line.unit ? ` (${line.unit})` : ""} · {rupee(line.amount)}</li>)}</ul>
+          {selected.deliveryFee > 0 && <p>Delivery · {rupee(selected.deliveryFee)}</p>}
+          <p><strong>Total · {rupee(selected.total)}</strong> · {selected.payment === "upi" ? "UPI chuna gaya" : "Cash on delivery"}</p>
+          {selected.payment === "upi" && <p className={styles.small}>Payment apne UPI app mein check karein.</p>}
+        </div>
+        <div className={styles.toolbar}>
+          {selected.status === "new" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void setStatus(selected, "accepted")}>Order pakka karein</button>}
+          {selected.status === "accepted" && <button type="button" className={styles.primary} disabled={busy} onClick={() => void setStatus(selected, "delivered")}>Pahuncha diya</button>}
+          {(selected.status === "new" || selected.status === "accepted") && <button type="button" className={`${styles.ghost} ${styles.danger}`} disabled={busy} onClick={() => setConfirmCancel(true)}>Order radd karein</button>}
+          {to && <a className={styles.ghost} href={`https://wa.me/${to}?text=${encodeURIComponent(`Aapka order #${selected.orderNo} · ${statusLabel(selected.status)}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+          {selected.phone && <a className={styles.ghost} href={`tel:${selected.phone}`}>Call karein</a>}
+        </div>
+        {confirmCancel && <div className={styles.inAppNote} role="group" aria-label="Order radd karne ki confirmation">
+          <b>Order #{selected.orderNo} radd karein?</b>
+          <div className={styles.toolbar}>
+            <button type="button" className={styles.ghost} disabled={busy} onClick={() => setConfirmCancel(false)}>Order chalu rakhein</button>
+            <button type="button" className={`${styles.ghost} ${styles.danger}`} disabled={busy} onClick={() => void setStatus(selected, "cancelled")}>Haan, radd karein</button>
           </div>
-        </article>;
-      })}
+        </div>}
+        {error && <p className={styles.error} role="alert">{error}</p>}
+      </section>
+    </div>}
   </section>;
 }
 
@@ -492,28 +674,37 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
-  return <section className={styles.card}>
+  return <section className={`${styles.card} ${styles.settings}`}>
     <h2>Dukaan ki jaankari</h2>
     <form className={styles.form} onSubmit={save}>
-      <label className={styles.field}>Dukaan ka naam<input required maxLength={120} value={form.name} onChange={e => set({ name: e.target.value })} /></label>
-      <label className={styles.field}>Dukaan ka link<input maxLength={60} value={form.slug} onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /><small>invoicewala.shop/shop/{form.slug || "…"} · link badla to purana link bhi naye par le jayega</small></label>
-      <label className={styles.field}>WhatsApp number (order isi par aayenge)<input required inputMode="tel" maxLength={14} value={form.whatsapp} onChange={e => set({ whatsapp: e.target.value })} /></label>
-      <label className={styles.field}>Pata<input maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} /></label>
-      <div className={styles.row3}>
-        <label className={styles.field}>Khulne ka samay<input type="time" value={form.openTime} onChange={e => set({ openTime: e.target.value })} /></label>
-        <label className={styles.field}>Band hone ka<input type="time" value={form.closeTime} onChange={e => set({ closeTime: e.target.value })} /></label>
-        <label className={styles.field}>Delivery kitni der mein<input maxLength={40} value={form.deliveryTime} onChange={e => set({ deliveryTime: e.target.value })} placeholder="30-45 min" /></label>
-      </div>
-      <div className={styles.row3}>
-        <label className={styles.field}>Delivery charge (₹)<input inputMode="numeric" value={form.deliveryFee} onChange={e => set({ deliveryFee: e.target.value.replace(/\D/g, "") })} /><small>0 = free</small></label>
-        <label className={styles.field}>Itne ke upar free (₹)<input inputMode="numeric" value={form.freeDeliveryFrom} onChange={e => set({ freeDeliveryFrom: e.target.value.replace(/\D/g, "") })} /><small>0 = kabhi nahi</small></label>
-        <label className={styles.field}>Kam se kam order (₹)<input inputMode="numeric" value={form.minOrder} onChange={e => set({ minOrder: e.target.value.replace(/\D/g, "") })} /></label>
-      </div>
-      <label className={styles.field}>UPI ID <small>(zaroori nahi; ho to grahak UPI se bhi pay kar payega)</small><input maxLength={80} value={form.upiId} onChange={e => set({ upiId: e.target.value.trim() })} placeholder="9876543210@ybl" /></label>
-      <label className={styles.toggle}><input type="checkbox" checked={form.published} onChange={e => set({ published: e.target.checked })} /> Dukaan chalu hai (grahak order kar sakte hain)</label>
+      <fieldset className={styles.settingsGroup}>
+        <legend>Profile aur storefront</legend>
+        <label className={styles.field}>Dukaan ka naam<input required maxLength={120} value={form.name} onChange={e => set({ name: e.target.value })} /></label>
+        <label className={styles.field}>Dukaan ka link<input maxLength={60} value={form.slug} onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /><small>invoicewala.shop/shop/{form.slug || "…"} · link badla to purana link bhi naye par le jayega</small></label>
+        <label className={styles.field}>Dukaan ka WhatsApp number<input required inputMode="tel" maxLength={14} value={form.whatsapp} onChange={e => set({ whatsapp: e.target.value })} /></label>
+        <label className={styles.field}>Pata<input maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} /></label>
+      </fieldset>
+      <fieldset className={styles.settingsGroup}>
+        <legend>Timings aur delivery</legend>
+        <div className={styles.row3}>
+          <label className={styles.field}>Khulne ka samay<input type="time" value={form.openTime} onChange={e => set({ openTime: e.target.value })} /></label>
+          <label className={styles.field}>Band hone ka<input type="time" value={form.closeTime} onChange={e => set({ closeTime: e.target.value })} /></label>
+          <label className={styles.field}>Delivery kitni der mein<input maxLength={40} value={form.deliveryTime} onChange={e => set({ deliveryTime: e.target.value })} placeholder="30-45 min" /></label>
+        </div>
+        <div className={styles.row3}>
+          <label className={styles.field}>Delivery charge (₹)<input inputMode="numeric" value={form.deliveryFee} onChange={e => set({ deliveryFee: e.target.value.replace(/\D/g, "") })} /><small>0 = free</small></label>
+          <label className={styles.field}>Itne ke upar free (₹)<input inputMode="numeric" value={form.freeDeliveryFrom} onChange={e => set({ freeDeliveryFrom: e.target.value.replace(/\D/g, "") })} /><small>0 = kabhi nahi</small></label>
+          <label className={styles.field}>Kam se kam order (₹)<input inputMode="numeric" value={form.minOrder} onChange={e => set({ minOrder: e.target.value.replace(/\D/g, "") })} /></label>
+        </div>
+      </fieldset>
+      <fieldset className={styles.settingsGroup}>
+        <legend>Payments aur order status</legend>
+        <label className={styles.field}>UPI ID <small>(zaroori nahi; ho to grahak UPI se bhi pay kar payega)</small><input maxLength={80} value={form.upiId} onChange={e => set({ upiId: e.target.value.trim() })} placeholder="9876543210@ybl" /></label>
+        <label className={styles.toggle}><input type="checkbox" checked={form.published} onChange={e => set({ published: e.target.checked })} /> Dukaan chalu hai (grahak order kar sakte hain)</label>
+      </fieldset>
       {error && <div className={styles.error}>{error}</div>}
-      {saved && <div className={styles.ok}>✓ Save ho gaya</div>}
-      <button className={styles.primary} disabled={busy}>{busy ? "Save ho raha hai…" : "Save karein"}</button>
+      {saved && <div className={styles.ok} role="status">✓ Save ho gaya</div>}
+      <div className={styles.settingsActions}><button className={styles.primary} disabled={busy}>{busy ? "Save ho raha hai…" : "Save karein"}</button></div>
     </form>
   </section>;
 }
@@ -531,9 +722,9 @@ function PlanTab({ subscription, reload }: { subscription: DukaanSubscription & 
   }
   return <section className={styles.card}>
     <h2>Aapka plan</h2>
-    {paid ? <p>✅ Plan chalu hai ({subscription.planKey === "yearly" ? `₹${DUKAAN_PRICE.yearly}/saal` : `₹${DUKAAN_PRICE.monthly}/mahina`}). {subscription.paidUntil ? `Agla payment: ${new Date(subscription.paidUntil).toLocaleDateString("en-IN")}` : ""}</p>
+    {paid ? <p>Plan chalu hai ({subscription.planKey === "yearly" ? `₹${DUKAAN_PRICE.yearly}/saal` : `₹${DUKAAN_PRICE.monthly}/mahina`}). {subscription.paidUntil ? `Agla payment: ${new Date(subscription.paidUntil).toLocaleDateString("en-IN")}` : ""}</p>
       : !subscription.billingLive ? <>
-        <p>🎉 Abhi aapki dukaan <b>free</b> chal rahi hai. Online payment shuru hone par {DUKAAN_PRICE.trialDays} din ka free trial milega, uske baad yeh plan:</p>
+        <p>Abhi aapki dukaan <b>free</b> chal rahi hai. Online payment shuru hone par {DUKAAN_PRICE.trialDays} din ka free trial milega, uske baad yeh plan:</p>
         <div className={styles.plans}>
           <div className={styles.plan}><span>Mahina</span><b>₹{DUKAAN_PRICE.monthly}</b><small className={styles.small}>har mahine UPI autopay se</small></div>
           <div className={`${styles.plan} ${styles.best}`}><span>Saal · sabse sasta</span><b>₹{DUKAAN_PRICE.yearly}</b><small className={styles.small}>₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina padta hai · 2 mahine free</small></div>
@@ -543,9 +734,9 @@ function PlanTab({ subscription, reload }: { subscription: DukaanSubscription & 
       : <p className={styles.error}>Free trial khatam ho gaya, isliye grahak abhi order nahi kar pa rahe. Plan lete hi dukaan turant chalu ho jayegi.</p>}
     {!paid && subscription.billingLive && <div className={styles.plans}>
       <div className={styles.plan}><span>Mahina</span><b>₹{DUKAAN_PRICE.monthly}</b><small className={styles.small}>har mahine UPI autopay se</small>
-        <button type="button" className={styles.primary} disabled={Boolean(busy)} onClick={() => void subscribe("monthly")}>{busy === "monthly" ? "Khul raha hai…" : "Ye plan lein"}</button></div>
+        <button type="button" className={styles.primary} disabled={Boolean(busy)} onClick={() => void subscribe("monthly")}>{busy === "monthly" ? "Khul raha hai…" : "Monthly plan lein"}</button></div>
       <div className={`${styles.plan} ${styles.best}`}><span>Saal · sabse sasta</span><b>₹{DUKAAN_PRICE.yearly}</b><small className={styles.small}>₹{Math.round(DUKAAN_PRICE.yearly / 12)}/mahina padta hai · 2 mahine free</small>
-        <button type="button" className={`${styles.primary} ${styles.green}`} disabled={Boolean(busy)} onClick={() => void subscribe("yearly")}>{busy === "yearly" ? "Khul raha hai…" : "Ye plan lein"}</button></div>
+        <button type="button" className={`${styles.primary} ${styles.green}`} disabled={Boolean(busy)} onClick={() => void subscribe("yearly")}>{busy === "yearly" ? "Khul raha hai…" : "Yearly plan lein"}</button></div>
     </div>}
     {error && <div className={styles.error}>{error}</div>}
     {subscription.subscriptionId && !paid && <button type="button" className={styles.ghost} style={{ marginTop: 10 }} onClick={() => void reload(true)}>Payment kar diya? Status dobara dekhein</button>}

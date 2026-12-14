@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Storefront from "@/components/dukaan/Storefront";
 import styles from "@/components/dukaan/storefront.module.css";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import type { DukaanItem, DukaanShop } from "@/lib/dukaan";
 
-type State = { status: "loading" } | { status: "missing" } | { status: "closed"; shop: DukaanShop } | { status: "ready"; shop: DukaanShop; items: DukaanItem[] };
+type State = { status: "loading" } | { status: "missing" } | { status: "error" } | { status: "closed"; shop: DukaanShop } | { status: "ready"; shop: DukaanShop; items: DukaanItem[] };
 
 export default function LiveShop({ slug }: { slug: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const router = useRouter();
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -23,11 +24,16 @@ export default function LiveShop({ slug }: { slug: string }) {
         if (data.redirect) { router.replace(`/shop/${encodeURIComponent(data.redirect)}`); return; }
         setState(data.closed ? { status: "closed", shop: data.shop } : { status: "ready", shop: data.shop, items: data.items });
       })
-      .catch(() => { if (alive) setState({ status: "missing" }); });
+      .catch(error => { if (alive) setState({ status: error instanceof ApiError && error.status === 404 ? "missing" : "error" }); });
     return () => { alive = false; };
-  }, [slug, router]);
+  }, [slug, router, attempt]);
 
   if (state.status === "loading") return <div className={`${styles.kiranaDemo} kirana-demo-root`}><div className={styles.closedBox}><p>Dukaan khul rahi hai… 🛒</p></div></div>;
+  if (state.status === "error") return <div className={`${styles.kiranaDemo} kirana-demo-root`}><div className={styles.closedBox}>
+    <h1>Dukaan abhi load nahi hui</h1>
+    <p>Thodi der mein dobara koshish karein.</p>
+    <button type="button" className={styles.place} onClick={() => { setState({ status: "loading" }); setAttempt(value => value + 1); }}>Dobara koshish karein</button>
+  </div></div>;
   if (state.status === "missing") return <div className={`${styles.kiranaDemo} kirana-demo-root`}><div className={styles.closedBox}>
     <h1>Ye dukaan nahi mili 🤔</h1>
     <p>Link ek baar dukaan wale se dobara mangwa lijiye.</p>

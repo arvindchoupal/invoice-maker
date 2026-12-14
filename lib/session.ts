@@ -7,9 +7,14 @@ export type StoredUser = {
 };
 
 export function getStoredUser(): StoredUser | null {
-  if (typeof window === "undefined") return null;
-  if (!getToken()) return null;
-  const raw = localStorage.getItem("invoice_user");
+  return parseStoredUser(getStoredUserSnapshot());
+}
+
+export function getStoredUserSnapshot() {
+  return getToken() ? localStorage.getItem("invoice_user") : null;
+}
+
+export function parseStoredUser(raw: string | null) {
   if (!raw) return null;
   try {
     const user = JSON.parse(raw) as StoredUser;

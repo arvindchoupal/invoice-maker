@@ -1,8 +1,8 @@
 /* A standalone shop page with its own light look (site header hidden in globals.css). */
 
 .kiranaDemo {
-  --saffron: #f97316; --saffron-dark: #c2410c; --green: #15803d; --leaf: #dcfce7; --ink: #1c1917; --muted: #78716c; --line: #ece5dc;
-  min-height: 100vh; padding-bottom: 96px; background: #fdf8f1; color: var(--ink); color-scheme: light;
+  --saffron: #f45112; --saffron-dark: #b5390d; --green: #15803d; --leaf: #dcfce7; --ink: #171d25; --muted: #586575; --line: #e5e7eb;
+  min-height: 100vh; padding-bottom: 96px; background: #f5f7fa; color: var(--ink); color-scheme: light;
   font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
 }
 .kiranaDemo * { box-sizing: border-box; }
@@ -10,17 +10,18 @@
 .ribbon { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 8px 12px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; text-align: center; }
 .ribbon a { color: #fdba74; font-weight: 800; text-decoration: none; }
 
-.hero { padding: 18px 16px 16px; background: linear-gradient(160deg, #f97316 0%, #ea580c 55%, #b45309 100%); color: #fff; border-radius: 0 0 26px 26px; box-shadow: 0 14px 30px #c2410c33; }
+.hero { padding: 22px 16px 18px; background: #fff; color: var(--ink); border-bottom: 1px solid var(--line); }
 .heroTop { display: flex; gap: 12px; align-items: center; max-width: 980px; margin: 0 auto; }
-.logo { display: grid; place-items: center; flex: 0 0 auto; width: 58px; height: 58px; border-radius: 18px; background: #fff; font-size: 32px; box-shadow: 0 6px 16px #0002; }
+.logo { display: grid; place-items: center; flex: 0 0 auto; width: 58px; height: 58px; border-radius: 12px; background: #fff2e9; font-size: 32px; }
 .heroText { min-width: 0; }
 .heroText h1 { margin: 0; font-size: clamp(22px, 5.5vw, 30px); line-height: 1.1; letter-spacing: -.01em; }
 .heroText p { margin: 5px 0 0; font-size: 13px; opacity: .92; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; max-width: 980px; margin: 14px auto 0; }
-.chips span { padding: 6px 10px; border-radius: 999px; background: #ffffff26; font-size: 12px; font-weight: 600; backdrop-filter: blur(4px); }
-.chips .open { background: #fff; color: var(--green); }
+.chips span { padding: 6px 10px; border-radius: 999px; background: #fff2e9; color: var(--saffron-dark); font-size: 12px; font-weight: 600; backdrop-filter: blur(4px); }
+.chips .open { background: #f0fdf4; color: var(--green); }
 .open i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #22c55e33; vertical-align: 1px; }
-.search { display: flex; align-items: center; gap: 8px; max-width: 980px; margin: 14px auto 0; padding: 0 14px; height: 48px; border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 6px 18px #0002; }
+.search { display: flex; align-items: center; gap: 8px; max-width: 980px; margin: 14px auto 0; padding: 0 14px; height: 48px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc; color: var(--ink); }
+.search:focus-within { outline: 2px solid var(--saffron); outline-offset: 2px; }
 .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 15px; }
 
 .cats { display: flex; gap: 8px; max-width: 1012px; margin: 14px auto 4px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; }
@@ -29,9 +30,9 @@
 .cats button[aria-pressed="true"] { border-color: var(--saffron); background: #fff1e6; color: var(--saffron-dark); }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; max-width: 1012px; margin: 0 auto; padding: 8px 16px; }
-.card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 2px 8px #78350f0d; }
+.card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .tag { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 3px 8px; border-radius: 999px; background: var(--leaf); color: var(--green); font-size: 10.5px; font-style: normal; font-weight: 800; }
-.art { display: grid; place-items: center; height: 92px; margin-bottom: 10px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #fff7ed, #ffedd5); font-size: 46px; }
+.art { display: grid; place-items: center; height: 92px; margin-bottom: 10px; border-radius: 14px; background: #fff2e9; font-size: 46px; }
 .card h2 { margin: 0; font-size: 14.5px; line-height: 1.25; }
 .hindi { margin-top: 3px; color: var(--muted); font-size: 12px; }
 .buy { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 10px; }
@@ -73,9 +74,9 @@
 .free { color: var(--green); }
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; font-size: 13px; font-weight: 650; }
 .field input { height: 46px; padding: 0 12px; border: 1px solid #e7e5e4; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 400; color: var(--ink); background: #fff; }
-.payRow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 14px; }
-.payRow button { min-height: 46px; padding: 6px; border: 1.5px solid #e7e5e4; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.payRow button[aria-checked="true"] { border-color: var(--green); background: #f0fdf4; color: var(--green); }
+.payRow { padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 14px; }
+.payRow label { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 6px; border: 1.5px solid #e7e5e4; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.payRow label:has(:checked) { border-color: var(--green); background: #f0fdf4; color: var(--green); }
 .place { width: 100%; height: 54px; border: 0; border-radius: 14px; background: var(--saffron); color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 22px #f9731655; }
 .place:disabled { opacity: .5; cursor: not-allowed; }
 .demoNote { display: block; margin-top: 8px; color: var(--muted); font-size: 11.5px; text-align: center; }
@@ -112,3 +113,24 @@
 .error { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; font-size: 14px; }
 .poweredBy { display: block; padding: 18px 16px 110px; text-align: center; color: #78716c; font-size: 12.5px; }
 .poweredBy a { color: #c2410c; font-weight: 700; }
+
+.checkoutForm { display: grid; }
+.sheet { overscroll-behavior: contain; padding-bottom: max(22px, env(safe-area-inset-bottom)); }
+@media (min-width: 760px) {
+  .backdrop { align-items: center; }
+  .sheet { border-radius: 16px; }
+}
+
+.payRow legend { padding: 0 0 6px; font-size: 13px; font-weight: 700; }
+.payRow input { accent-color: var(--green); }
+.productInitials { font-size: .65em; font-weight: 750; letter-spacing: .04em; color: var(--saffron-dark); }
+.done .place { display: inline-flex; width: auto; justify-content: center; align-items: center; padding: 0 18px; text-decoration: none; }
+.statusActions { display: grid; justify-items: center; gap: 10px; }
+
+.catalogNotice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: min(calc(100% - 32px), 980px); margin: 8px auto; padding: 8px 12px; border-radius: 8px; background: #fff2e9; color: var(--saffron-dark); font-size: 14px; }
+.catalogNotice button { min-height: 36px; padding: 4px 0; border: 0; background: transparent; text-decoration: underline; font-weight: 650; cursor: pointer; }
+
+.receipt { width: min(100%, 440px); margin: 20px auto; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: left; }
+.receipt h2 { margin: 0 0 10px; font-size: 18px; }
+.receipt :is(p, ul) { margin: 6px 0 12px; color: var(--muted); }
+.receipt ul { padding-left: 18px; list-style: disc; }

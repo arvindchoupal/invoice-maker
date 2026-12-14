@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { api, setSession } from "@/lib/api";
 import { attachPublicInvoiceDraft, getPublicInvoiceDraft } from "@/lib/public-invoice-draft";
 import { Button, Field, inputClass } from "@/components/ui";
+import { DukaanEmailAccount } from "@/components/dukaan/DukaanAccount";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 
 const trustPoints = [
@@ -16,7 +17,12 @@ const trustPoints = [
 ];
 
 export default function LoginPage() {
+  return <Suspense><LoginForm /></Suspense>;
+}
+
+function LoginForm() {
   const router = useRouter();
+  const forDukaan = useSearchParams().get("from") === "dukaan";
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -26,7 +32,7 @@ export default function LoginPage() {
     // Shopkeepers who came from the Dukaan page go back there after signing in.
     const next = sessionStorage.getItem("invoicewala_next");
     if (next) sessionStorage.removeItem("invoicewala_next");
-    if (next === "/dukaan" && !hasDraft) { router.push(next); return; }
+    if ((forDukaan || next === "/dukaan") && !hasDraft) { router.push("/dukaan"); return; }
     let savedDraft;
     try { savedDraft = await attachPublicInvoiceDraft(); }
     catch { router.push("/free-invoice?saveError=1"); return; }
@@ -65,6 +71,10 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (forDukaan) {
+    return <DukaanEmailAccount busy={loading} error={error} onSubmit={submit} onGoogle={loginWithGoogle} />;
   }
 
   return (

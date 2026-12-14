@@ -9,7 +9,7 @@ const DM_LINK = "https://ig.me/m/arviiind_choupal";
 const START = "/dukaan";
 
 const SHOP: DukaanShop = {
-  slug: "demo", name: "Sharma Kirana Store", whatsapp: "", address: "Main Bazaar, Gali no. 3 · ⭐ 4.8 (320+ grahak)",
+  slug: "demo", name: "Sharma Kirana Store", whatsapp: "", address: "Main Bazaar, Gali no. 3",
   openTime: "07:00", closeTime: "22:00", deliveryTime: "30–45 min", deliveryFee: 20, freeDeliveryFrom: 299, minOrder: 0, upiId: "", published: true,
 };
 const TAGS: Record<string, string> = { "Chakki Atta": "Sabse zyada bikta", "Sarson Tel": "Offer", "Toned Doodh": "Roz subah" };
