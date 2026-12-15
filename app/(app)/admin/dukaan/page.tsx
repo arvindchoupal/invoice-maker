@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { categoryEmoji, photoUrl } from "@/lib/dukaan";
 import { EmptyState, PageHeader, StatCard } from "@/components/ui";
@@ -22,6 +22,25 @@ const pill = (tone: "green" | "slate" | "amber" | "red") => `inline-block rounde
 }[tone]}`;
 const isLive = (s: Row) => Number(s.published) === 1;
 const daysSince = (value: unknown) => value ? Math.floor((Date.now() - new Date(String(value)).getTime()) / 86400000) : null;
+
+const steps = (s: Row) => [
+  { label: "Dukaan bani", done: true },
+  { label: "Saaman joda", done: Number(s.item_count) > 0 },
+  { label: "Dukaan live", done: isLive(s) },
+  { label: "Pehla order", done: Number(s.order_count) > 0 },
+];
+const nextAction = (s: Row) => !Number(s.item_count) ? "Saaman aur rates judwayein" : !isLive(s) ? "Dukaan chalu karwayein" : Number(s.new_orders) > 0 ? "Naye orders sambhalne hain" : !Number(s.order_count) ? "Link aur QR grahakon se share karwayein" : "Orders aa rahe hain · owner se feedback lein";
+const filters = [
+  { key: "all", label: "Sab dukaanein", test: () => true },
+  { key: "live", label: "🟢 Live", test: isLive },
+  { key: "off", label: "Band", test: (s: Row) => !isLive(s) },
+  { key: "no-items", label: "Bina saaman", test: (s: Row) => Number(s.item_count) === 0 },
+  { key: "no-orders", label: "Abhi koi order nahi", test: (s: Row) => Number(s.order_count) === 0 },
+  { key: "new-orders", label: "📦 Naye orders", test: (s: Row) => Number(s.new_orders) > 0 },
+  { key: "sleeping", label: "Owner 3+ din se nahi aaye", test: (s: Row) => (daysSince(s.owner_last_seen) ?? Infinity) >= 3 },
+  { key: "paid", label: "✅ Paid plan", test: (s: Row) => s.plan_status === "active" },
+  { key: "trial", label: "⏳ Trial", test: (s: Row) => s.plan_status === "trial" },
+];
 
 function planLabel(s: Row) {
   const status = String(s.plan_status ?? s.status ?? "");
@@ -48,9 +67,26 @@ export default function AdminDukaanPage() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [detailError, setDetailError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState("");
+  const [stage, setStage] = useState("all");
+  const refreshing = useRef(false);
 
-  const loadShops = useCallback(() => api<Row[]>("/admin/dukaan").then(setShops).catch(err => setError(err instanceof Error ? err.message : "Admin access required")), []);
-  useEffect(() => { void loadShops(); }, [loadShops]);
+  const loadShops = useCallback(async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    setSyncing(true);
+    try { setShops(await api<Row[]>("/admin/dukaan")); setError(""); setSyncedAt(new Date().toLocaleTimeString("en-IN")); }
+    catch (err) { setError(err instanceof Error ? err.message : "Admin access required"); }
+    finally { refreshing.current = false; setSyncing(false); }
+  }, []);
+  useEffect(() => {
+    const initial = window.setTimeout(() => void loadShops(), 0);
+    const refresh = () => { if (document.visibilityState === "visible") void loadShops(); };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearTimeout(initial); window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
+  }, [loadShops]);
   useEffect(() => {
     if (!selected) return;
     let active = true;
@@ -70,18 +106,14 @@ export default function AdminDukaanPage() {
   }
 
   const all = shops ?? [];
-  const visible = all.filter(s => `${s.name} ${s.slug} ${s.owner_name} ${s.owner_email} ${s.whatsapp}`.toLowerCase().includes(query.toLowerCase())
-    && (filter === "all"
-      || (filter === "live" && isLive(s))
-      || (filter === "off" && !isLive(s))
-      || (filter === "no-items" && Number(s.item_count) === 0)
-      || (filter === "no-orders" && Number(s.order_count) === 0)
-      || (filter === "new-orders" && Number(s.new_orders) > 0)
-      || (filter === "paid" && s.plan_status === "active")));
+  const searched = all.filter(s => [s.name, s.slug, s.owner_name, s.owner_email, s.whatsapp].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const visible = searched.filter(s => (filters.find(f => f.key === filter)?.test(s) ?? true)
+    && (stage === "all" || (stage === "complete" ? steps(s).every(step => step.done) : steps(s).find(step => !step.done)?.label === stage)));
 
-  return <div className="grid gap-5">
-    <PageHeader title="Dukaan admin" description="Sab kirana dukaanein: kaun live hai, kitna saaman, kitne order, aur plan ka haal." />
-    {error ? <EmptyState title="Unable to load dukaan data" body={error} /> : <>
+  return <div className="grid min-w-0 gap-5">
+    <PageHeader title="Dukaan admin" description="Har dukaan ka setup, orders, plan aur agla kadam. Count par tap karke filter karein; naam se details kholein." />
+    {error && <div role="alert" className={panel}><EmptyState title="Dukaan data refresh nahi hua" body={error} /><button className={button} onClick={() => void loadShops()}>Retry</button></div>}
+    {<>
       <div className="grid gap-4 md:grid-cols-5">
         <StatCard label="Dukaanein" value={shops ? String(all.length) : "..."} />
         <StatCard label="Live" value={shops ? String(all.filter(isLive).length) : "..."} tone="green" />
@@ -90,31 +122,40 @@ export default function AdminDukaanPage() {
         <StatCard label="Order value" value={shops ? rupee(all.reduce((n, s) => n + Number(s.order_value || 0), 0)) : "..."} tone="slate" />
       </div>
 
-      <section className={panel}>
+      <section className={`${panel} min-w-0`}>
         <div className="mb-4 flex flex-wrap gap-3">
           <input aria-label="Search shops" placeholder="Dukaan, owner, email ya number…" value={query} onChange={e => setQuery(e.target.value)} className={`${button} min-w-0 flex-1`} />
-          <select aria-label="Filter shops" value={filter} onChange={e => setFilter(e.target.value)} className={`${button} dark:bg-slate-900`}>
-            <option value="all">Sab dukaanein</option>
-            <option value="live">Live</option>
-            <option value="off">Band</option>
-            <option value="no-items">Bina saaman</option>
-            <option value="no-orders">Abhi tak koi order nahi</option>
-            <option value="new-orders">Naye order pending</option>
-            <option value="paid">Paid plan</option>
-          </select>
+          <button className={button} disabled={syncing} onClick={() => void loadShops()}>{syncing ? "Refreshing…" : "↻ Refresh"}</button>
         </div>
+        <p className="mb-4 text-xs text-slate-500" role="status">{syncedAt ? `Updated ${syncedAt} · ` : ""}Har 30 sec auto-refresh</p>
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Dukaan filters">
+          {filters.map(f => <button key={f.key} aria-pressed={filter === f.key} onClick={() => setFilter(f.key)} className={`rounded-xl border p-3 text-left ${filter === f.key ? "border-blue-500 bg-blue-50 text-blue-900 dark:bg-blue-950 dark:text-blue-100" : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"}`}><strong className="block text-2xl">{shops ? searched.filter(f.test).length : "…"}</strong><span className="text-xs">{f.label}</span></button>)}
+        </div>
+        <label className="mb-4 flex flex-wrap items-center gap-2 text-sm">Setup mein kahan ruke
+          <select value={stage} onChange={e => setStage(e.target.value)} className={`${button} bg-white dark:bg-slate-900`}>
+            <option value="all">Sab stages</option>
+            {steps({}).slice(1).map(step => <option key={step.label} value={step.label}>{step.label}</option>)}
+            <option value="complete">Saare steps poore</option>
+          </select>
+        </label>
+        <p className="mb-3 text-sm text-slate-500">{visible.length} / {all.length} dukaanein {(filter !== "all" || stage !== "all" || query) && <button className="ml-2 text-blue-600 hover:underline" onClick={() => { setFilter("all"); setStage("all"); setQuery(""); }}>Clear filters ×</button>}</p>
         <div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm">
-          <thead className="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><tr>{["Dukaan", "Owner", "Status", "Saaman", "Orders", "Plan", "Bani", ""].map((h, i) => <th className="p-3" key={i}>{h}</th>)}</tr></thead>
+          <thead className="bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><tr>{["Dukaan", "Owner", "Status", "Saaman", "Orders", "Setup / agla kadam", "Plan", "Bani", ""].map((h, i) => <th className="p-3" key={i}>{h}</th>)}</tr></thead>
           <tbody>
             {visible.map(s => {
               const idle = daysSince(s.owner_last_seen);
               return <tr key={s.id} className="border-t border-slate-200 align-top dark:border-slate-800">
-                <td className="p-3 font-medium">{s.name}<div className="text-xs"><a className="text-blue-600 hover:underline" href={`${SITE}/shop/${s.slug}`} target="_blank" rel="noopener noreferrer">/shop/{s.slug}</a></div></td>
-                <td className="p-3">{s.owner_name ?? "—"}<div className="text-xs text-slate-500">{s.owner_email}</div>{s.whatsapp && <div className="text-xs"><a className="text-emerald-700 hover:underline" href={`https://wa.me/${String(s.whatsapp).length === 10 ? `91${s.whatsapp}` : s.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp {s.whatsapp}</a></div>}{idle !== null && idle > 14 && <div className="text-xs text-amber-600">{idle} din se nahi aaye</div>}</td>
+                <td className="p-3 font-medium"><button className="text-left hover:text-blue-600 hover:underline" onClick={() => { setSelected(String(s.id)); setDetail(null); setDetailError(""); }}>{s.name} →</button><div className="text-xs"><a className="text-blue-600 hover:underline" href={`${SITE}/shop/${s.slug}`} target="_blank" rel="noopener noreferrer">/shop/{s.slug}</a></div></td>
+                <td className="p-3">{s.owner_name ?? "—"}<div className="text-xs text-slate-500">{s.owner_email}</div>{s.whatsapp && <div className="text-xs"><a className="text-emerald-700 hover:underline" href={`https://wa.me/${String(s.whatsapp).length === 10 ? `91${s.whatsapp}` : s.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp {s.whatsapp}</a></div>}<div className="mt-1 text-xs text-slate-500">Last active {date(s.owner_last_seen)}</div>{idle !== null && idle > 14 && <div className="text-xs text-amber-600">{idle} din se nahi aaye</div>}</td>
                 <td className="p-3">{isLive(s) ? <span className={pill("green")}>● Live</span> : <span className={pill("slate")}>Band</span>}</td>
                 <td className="p-3">{s.item_count}</td>
                 <td className="p-3">{s.order_count}{Number(s.new_orders) > 0 && <span className={`${pill("amber")} ml-2`}>{s.new_orders} new</span>}<div className="text-xs text-slate-500">{rupee(s.order_value)}{s.last_order_at ? ` · last ${date(s.last_order_at)}` : ""}</div></td>
-                <td className="p-3">{planLabel(s)}</td>
+                <td className="min-w-56 p-3">
+                  <strong>{steps(s).filter(step => step.done).length}/4 steps</strong>
+                  <div className="my-2 flex gap-1" aria-hidden="true">{steps(s).map(step => <span key={step.label} className={`h-1.5 flex-1 rounded ${step.done ? "bg-emerald-500" : "bg-slate-200 dark:bg-slate-700"}`} />)}</div>
+                  <div className="text-xs text-slate-500">{steps(s).map(step => `${step.done ? "✓" : "○"} ${step.label}`).join(" · ")}</div>
+                  <p className="mt-2 text-xs text-blue-600 dark:text-blue-300">→ {nextAction(s)}</p>
+                </td><td className="p-3">{planLabel(s)}</td>
                 <td className="p-3">{date(s.created_at)}</td>
                 <td className="p-3"><div className="flex flex-wrap gap-2">
                   <button className={button} onClick={() => { setSelected(String(s.id)); setDetail(null); setDetailError(""); }}>Details</button>
@@ -122,7 +163,7 @@ export default function AdminDukaanPage() {
                 </div></td>
               </tr>;
             })}
-            {!visible.length && <tr><td colSpan={8} className="p-6 text-center text-slate-500">{shops ? "Koi dukaan nahi mili." : "Loading…"}</td></tr>}
+            {!visible.length && <tr><td colSpan={9} className="p-6 text-center text-slate-500">{shops ? "Koi dukaan nahi mili." : "Loading…"}</td></tr>}
           </tbody>
         </table></div>
       </section>
