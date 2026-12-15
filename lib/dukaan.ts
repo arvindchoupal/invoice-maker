@@ -1,5 +1,3 @@
-import { API_URL } from "@/lib/api";
-
 /** One shop as the Dukaan API returns it. */
 export type DukaanShop = {
   logo?: string; cover?: string;
@@ -84,12 +82,6 @@ export const STARTER_ITEMS: DukaanItemInput[] = [
   starter("Pyaz", "प्याज़", "Sabzi-Fal", "1 kg", 40, "🧅"),
   starter("Tamatar", "टमाटर", "Sabzi-Fal", "1 kg", 35, "🍅"),
 ];
-
-/** Item photos are served by the API host (api.invoicewala.shop/uploads/...). */
-export function photoUrl(photo: string) {
-  if (!photo) return "";
-  return `${API_URL.replace(/\/api\/?$/, "")}${photo}`;
-}
 
 export const rupee = (n: number) => `₹${Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 export const shopLink = (slug: string) => `https://invoicewala.shop/shop/${slug}`;

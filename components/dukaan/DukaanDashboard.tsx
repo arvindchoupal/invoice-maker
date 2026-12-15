@@ -7,7 +7,7 @@ import QRCode from "qrcode";
 import { ApiError, api, clearSession, getToken, setSession } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import {
-  CATEGORIES, DUKAAN_PRICE, STARTER_ITEMS, categoryEmoji, photoUrl, rupee, shopLink,
+  CATEGORIES, DUKAAN_PRICE, STARTER_ITEMS, rupee, shopLink,
   type DukaanItem, type DukaanItemInput, type DukaanOrder, type DukaanShop, type DukaanSubscription,
 } from "@/lib/dukaan";
 import { DukaanAccount, DukaanBrand, DukaanEmailForm } from "./DukaanAccount";
@@ -435,7 +435,6 @@ function ItemsTab({ items, reload, onReview, unpublished }: { items: DukaanItem[
     {items.length > 0 && !shown.length && <p className={styles.empty}>Is filter mein saaman nahi mila.</p>}
     <div className={styles.items}>
       {shown.map(item => <div key={item.id} className={`${styles.item} ${item.inStock ? "" : styles.outOfStock}`}>
-        <div className={styles.thumb} aria-hidden="true">{item.photo ? <img src={photoUrl(item.photo)} alt="" /> : (item.emoji || categoryEmoji(item.category))}</div>
         <div className={styles.itemText}><b>{item.name}</b><small>{[item.unit, rupee(item.price), item.category].filter(Boolean).join(" · ")}</small></div>
         <div className={styles.itemActions}>
           <button type="button" className={styles.switch} aria-pressed={item.inStock} onClick={() => void toggle(item)} title="Stock">{item.inStock ? "Stock ✓" : "Khatam"}</button>
@@ -531,14 +530,13 @@ function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput
       <header className={styles.sheetHead}><h2>{id ? "Saaman badlein" : "Naya saaman"}</h2><button type="button" className={styles.close} onClick={onClose} aria-label="Band karein">×</button></header>
       <form className={styles.form} onSubmit={save}>
         <div className={styles.photoPick}>
-          <div className={styles.thumb} aria-hidden="true">{item.photo ? <img src={photoUrl(item.photo)} alt="" /> : (item.emoji || categoryEmoji(item.category))}</div>
           <div style={{ display: "grid", gap: 6 }}>
             <label className={styles.ghost} style={{ cursor: "pointer" }}>
               {uploading ? "Photo chadh rahi hai…" : item.photo ? "📷 Photo badlein" : "📷 Photo daalein"}
               <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }} />
             </label>
             {item.photo && <button type="button" className={styles.ghost} onClick={() => set({ photo: "" })}>Photo hatayein</button>}
-            <small className={styles.small}>Photo zaroori nahi. Na ho to icon dikhega.</small>
+            <small className={styles.small}>Abhi dukaan par sirf saaman ka naam dikhega.</small>
           </div>
         </div>
         <label className={styles.field}>Naam<input required maxLength={120} value={item.name} onChange={e => set({ name: e.target.value })} placeholder="Jaise: Chakki Atta" /></label>
@@ -738,10 +736,9 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
     <form className={styles.form} onSubmit={save}>
       <fieldset className={styles.settingsGroup}>
         <legend>Profile aur storefront</legend>
-        <p className={styles.small}>Logo aur cover grahakon ko dukaan ke page par dikhenge. JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein.</p>
+        <p className={styles.small}>Abhi logo aur cover ki jagah dukaan ka naam dikhega. JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein.</p>
         {(["logo", "cover"] as const).map(field => <div key={field} className={styles.field}>
           <span>{field === "logo" ? "Dukaan ka logo" : "Dukaan ki cover photo"}</span>
-          {form[field] && <img src={photoUrl(form[field]!)} alt={field === "logo" ? "Dukaan logo preview" : "Cover preview"} style={{ width: field === "logo" ? 80 : "100%", maxWidth: 480, height: field === "logo" ? 80 : 160, objectFit: field === "logo" ? "contain" : "cover", borderRadius: 12 }} />}
           <input aria-label={field === "logo" ? "Dukaan logo upload" : "Dukaan cover upload"} type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadBranding(field, file); event.target.value = ""; }} />
           {form[field] && <button type="button" className={styles.ghost} disabled={uploading || busy} onClick={() => set({ [field]: "" })}>Photo hatayein</button>}
         </div>)}

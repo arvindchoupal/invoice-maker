@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
-import { CATEGORIES, clock, isOpenNow, photoUrl, rupee, type DukaanItem, type DukaanShop } from "@/lib/dukaan";
+import { CATEGORIES, clock, isOpenNow, rupee, type DukaanItem, type DukaanShop } from "@/lib/dukaan";
 import { useDialogFocus } from "./useDialogFocus";
 import styles from "./storefront.module.css";
 
@@ -29,13 +29,6 @@ const mobileDigits = (value: string) => {
 };
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase() || "D";
-
-function Art({ item, className }: { item: DukaanItem; className: string }) {
-  const [failedPhoto, setFailedPhoto] = useState("");
-  return <div className={className} aria-hidden="true">
-    {item.photo && failedPhoto !== item.photo ? <img src={photoUrl(item.photo)} alt="" loading="lazy" onError={() => setFailedPhoto(item.photo)} /> : <span className={styles.productInitials}>{initials(item.name)}</span>}
-  </div>;
-}
 
 /** The customer's side of a kirana shop: browse, cart, order. Used by the live /shop/<slug> page and by the demo. */
 export default function Storefront({ shop, items, demo = false, preview = false, top, bottom, onOrder }: Props) {
@@ -164,10 +157,8 @@ export default function Storefront({ shop, items, demo = false, preview = false,
   return <div className={`${styles.kiranaDemo} kirana-demo-root`}>
     <div inert={sheet}>
       {top}
-      {shop.cover && <img className={styles.cover} src={photoUrl(shop.cover)} alt={`${shop.name} ki cover photo`} />}
       <header className={styles.hero}>
         <div className={styles.heroTop}>
-          <div className={styles.logo} aria-hidden="true">{shop.logo ? <img src={photoUrl(shop.logo)} alt="" /> : "🏪"}</div>
           <div className={styles.heroText}>
             <h1>{shop.name}</h1>
             {shop.address && <p>📍 {shop.address}</p>}
@@ -199,7 +190,6 @@ export default function Storefront({ shop, items, demo = false, preview = false,
           const qty = cart[item.id] ?? 0;
           return <article key={item.id} className={styles.card}>
             {item.tag && <em className={styles.tag}>{item.tag}</em>}
-            <Art item={item} className={styles.art} />
             <h2>{item.name}</h2>
             <small className={styles.hindi}>{[item.nameHi, item.unit].filter(Boolean).join(" · ")}</small>
             <div className={styles.buy}>
@@ -230,7 +220,6 @@ export default function Storefront({ shop, items, demo = false, preview = false,
         <header className={styles.sheetHead}><h2>Aapka cart 🛒</h2><button type="button" onClick={() => setSheet(false)} aria-label="Band karein">×</button></header>
         <ul className={styles.lines}>
           {lines.map(l => <li key={l.item.id}>
-            <Art item={l.item} className={styles.lineArt} />
             <div><b>{l.item.name}</b><small>{[l.item.unit, rupee(l.item.price)].filter(Boolean).join(" · ")}</small></div>
             <div className={styles.stepper}>
               <button type="button" onClick={() => change(l.item.id, -1)} aria-label={`${l.item.name} ek kam`}>−</button>

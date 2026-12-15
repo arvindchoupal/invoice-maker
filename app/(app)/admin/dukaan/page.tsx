@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { categoryEmoji, photoUrl } from "@/lib/dukaan";
 import { EmptyState, PageHeader, StatCard } from "@/components/ui";
 
 type Row = Record<string, string | number | null>;
@@ -210,10 +209,6 @@ export default function AdminDukaanPage() {
             <h3 className="mb-3 font-semibold">Saaman ({detail.items.length})</h3>
             {!detail.items.length ? <p className="text-sm text-slate-500">Abhi koi saaman nahi.</p> : <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {detail.items.map(item => <div key={item.id} className={`flex items-center gap-3 rounded-lg border border-slate-200 p-2 text-sm dark:border-slate-700 ${Number(item.in_stock) ? "" : "opacity-50"}`}>
-                <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-slate-100 text-xl dark:bg-slate-800">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {item.photo ? <img src={photoUrl(String(item.photo))} alt="" className="h-full w-full object-cover" /> : (item.emoji || categoryEmoji(String(item.category)))}
-                </div>
                 <div className="min-w-0"><div className="truncate font-medium">{item.name}</div><div className="text-xs text-slate-500">{[item.unit, rupee(item.price), item.category, Number(item.in_stock) ? "" : "stock khatam"].filter(Boolean).join(" · ")}</div></div>
               </div>)}
             </div>}
