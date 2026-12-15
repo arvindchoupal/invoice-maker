@@ -2,6 +2,7 @@ import { API_URL } from "@/lib/api";
 
 /** One shop as the Dukaan API returns it. */
 export type DukaanShop = {
+  logo?: string; cover?: string;
   slug: string; name: string; whatsapp: string; address: string; openTime: string; closeTime: string;
   deliveryTime: string; deliveryFee: number; freeDeliveryFrom: number; minOrder: number; upiId: string; published: boolean;
 };

@@ -134,3 +134,7 @@
 .receipt h2 { margin: 0 0 10px; font-size: 18px; }
 .receipt :is(p, ul) { margin: 6px 0 12px; color: var(--muted); }
 .receipt ul { padding-left: 18px; list-style: disc; }
+
+.cover { display: block; width: 100%; max-width: 1012px; height: clamp(140px, 28vw, 280px); margin: 0 auto; object-fit: cover; }
+.logo { overflow: hidden; }
+.logo img { width: 100%; height: 100%; object-fit: contain; }

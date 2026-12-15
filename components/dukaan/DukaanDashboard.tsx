@@ -706,13 +706,25 @@ function OrdersTab({ newCount, onChange, recent = false, onSeeAll }: { newCount:
 
 function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolean) => Promise<void> }) {
   const [form, setForm] = useState({ ...shop, deliveryFee: String(shop.deliveryFee), freeDeliveryFrom: String(shop.freeDeliveryFrom), minOrder: String(shop.minOrder) });
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const set = (changes: Partial<typeof form>) => { setForm(current => ({ ...current, ...changes })); setSaved(false); };
   const num = (v: string) => Math.max(0, Math.round(Number(v) || 0));
+  async function uploadBranding(field: "logo" | "cover", file: File) {
+    if (file.size > 8 * 1024 * 1024) { setError("8 MB se chhoti photo chunein"); return; }
+    setUploading(true); setError("");
+    try {
+      const body = new FormData(); body.append("photo", file);
+      const result = await api<{ photo: string }>("/dukaan/photos", { method: "POST", body });
+      set({ [field]: result.photo });
+    } catch (err) { setError(message(err)); }
+    finally { setUploading(false); }
+  }
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (uploading || busy) return;
     if (form.slug !== shop.slug && !window.confirm(`Dukaan ka link badal kar invoicewala.shop/shop/${form.slug} karein?\n\nPurana link aur chhapa hua QR naye link par le jayenge. Phir bhi naya QR download karke laga dena behtar hai.`)) return;
     setBusy(true); setError("");
     try {
@@ -726,6 +738,15 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
     <form className={styles.form} onSubmit={save}>
       <fieldset className={styles.settingsGroup}>
         <legend>Profile aur storefront</legend>
+        <p className={styles.small}>Logo aur cover grahakon ko dukaan ke page par dikhenge. JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein.</p>
+        {(["logo", "cover"] as const).map(field => <div key={field} className={styles.field}>
+          <span>{field === "logo" ? "Dukaan ka logo" : "Dukaan ki cover photo"}</span>
+          {form[field] && <img src={photoUrl(form[field]!)} alt={field === "logo" ? "Dukaan logo preview" : "Cover preview"} style={{ width: field === "logo" ? 80 : "100%", maxWidth: 480, height: field === "logo" ? 80 : 160, objectFit: field === "logo" ? "contain" : "cover", borderRadius: 12 }} />}
+          <input aria-label={field === "logo" ? "Dukaan logo upload" : "Dukaan cover upload"} type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadBranding(field, file); event.target.value = ""; }} />
+          {form[field] && <button type="button" className={styles.ghost} disabled={uploading || busy} onClick={() => set({ [field]: "" })}>Photo hatayein</button>}
+        </div>)}
+        {uploading && <p role="status" className={styles.small}>Photo upload ho rahi hai…</p>}
+
         <label className={styles.field}>Dukaan ka naam<input required maxLength={120} value={form.name} onChange={e => set({ name: e.target.value })} /></label>
         <label className={styles.field}>Dukaan ka link<input maxLength={60} value={form.slug} onChange={e => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} /><small>invoicewala.shop/shop/{form.slug || "…"} · link badla to purana link bhi naye par le jayega</small></label>
         <label className={styles.field}>Dukaan ka WhatsApp number<input required inputMode="tel" maxLength={14} value={form.whatsapp} onChange={e => set({ whatsapp: e.target.value })} /></label>
@@ -751,7 +772,7 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
       </fieldset>
       {error && <div className={styles.error}>{error}</div>}
       {saved && <div className={styles.ok} role="status">✓ Save ho gaya</div>}
-      <div className={styles.settingsActions}><button className={styles.primary} disabled={busy}>{busy ? "Save ho raha hai…" : "Save karein"}</button></div>
+      <div className={styles.settingsActions}><button className={styles.primary} disabled={busy || uploading}>{busy ? "Save ho raha hai…" : "Save karein"}</button></div>
     </form>
   </section>;
 }

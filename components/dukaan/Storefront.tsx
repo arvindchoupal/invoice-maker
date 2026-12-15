@@ -31,8 +31,9 @@ const mobileDigits = (value: string) => {
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase() || "D";
 
 function Art({ item, className }: { item: DukaanItem; className: string }) {
+  const [failedPhoto, setFailedPhoto] = useState("");
   return <div className={className} aria-hidden="true">
-    {item.photo ? <img src={photoUrl(item.photo)} alt="" loading="lazy" /> : <span className={styles.productInitials}>{initials(item.name)}</span>}
+    {item.photo && failedPhoto !== item.photo ? <img src={photoUrl(item.photo)} alt="" loading="lazy" onError={() => setFailedPhoto(item.photo)} /> : <span className={styles.productInitials}>{initials(item.name)}</span>}
   </div>;
 }
 
@@ -163,9 +164,10 @@ export default function Storefront({ shop, items, demo = false, preview = false,
   return <div className={`${styles.kiranaDemo} kirana-demo-root`}>
     <div inert={sheet}>
       {top}
+      {shop.cover && <img className={styles.cover} src={photoUrl(shop.cover)} alt={`${shop.name} ki cover photo`} />}
       <header className={styles.hero}>
         <div className={styles.heroTop}>
-          <div className={styles.logo} aria-hidden="true">🏪</div>
+          <div className={styles.logo} aria-hidden="true">{shop.logo ? <img src={photoUrl(shop.logo)} alt="" /> : "🏪"}</div>
           <div className={styles.heroText}>
             <h1>{shop.name}</h1>
             {shop.address && <p>📍 {shop.address}</p>}
