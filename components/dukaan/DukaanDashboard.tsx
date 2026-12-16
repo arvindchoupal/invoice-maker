@@ -799,16 +799,18 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
   const [busy, setBusy] = useState<BillingOption | null>(null);
   const [error, setError] = useState("");
   const paid = subscription.canUploadPhotos;
+  const complimentary = subscription.status === "complimentary";
   const pending = !paid && ["authenticated", "pending", "active"].includes(subscription.status);
   const earlyAccess = !paid && !subscription.billingLive;
   const hasAccess = earlyAccess || subscription.hasAccess;
   const currentPlan = billingOptions.find(option => option.key === subscription.planKey);
-  const title = pending ? "Payment pending" : paid ? currentPlan ? `${currentPlan.name} plan` : "Paid plan" : earlyAccess ? "Free access" : hasAccess ? "Free trial" : "Free trial khatam";
+  const title = complimentary && !paid ? "Access khatam" : pending ? "Payment pending" : paid ? currentPlan ? `${currentPlan.name} plan` : "Paid plan" : earlyAccess ? "Free access" : hasAccess ? "Free trial" : "Free trial khatam";
   const paidUntil = subscription.paidUntil ? new Date(subscription.paidUntil) : null;
   const date = paidUntil && Number.isFinite(paidUntil.getTime()) ? new Intl.DateTimeFormat("en-IN", {
     day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
   }).format(paidUntil) : null;
-  const billingNote = pending ? "Payment confirm hone par plan chalu hoga. Dobara payment na karein." : paid ? date ? `Paid access ${date} tak hai.` : "Aapka subscription record ho gaya hai."
+  const billingNote = complimentary ? paid ? `Complimentary access ${date ?? ""} tak hai. Koi auto-debit nahi hoga.` : "Complimentary access khatam ho gaya. Orders ke liye plan chunein."
+    : pending ? "Payment confirm hone par plan chalu hoga. Dobara payment na karein." : paid ? date ? `Paid access ${date} tak hai.` : "Aapka subscription record ho gaya hai."
     : earlyAccess ? `Paid plans launch hone par ${DUKAAN_PRICE.trialDays} din ka free trial milega.`
     : hasAccess ? "15 din ka trial khatam hone par bina paid plan ke online orders band ho jayenge."
     : "Online orders dobara lene ke liye plan chunein.";
@@ -852,8 +854,8 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
       </div>
       <dl className={styles.billingFacts}>
         <div>
-          <dt>{paid ? "Plan ka rate" : earlyAccess ? "Abhi ka charge" : "Trial status"}</dt>
-          <dd>{paid ? currentPlan ? `₹${currentPlan.price}/${currentPlan.interval}` : "Paid" : earlyAccess ? "₹0" : hasAccess ? `${subscription.trialDaysLeft} din baaki` : "Khatam"}</dd>
+          <dt>{paid ? complimentary ? "Abhi ka charge" : "Plan ka rate" : earlyAccess ? "Abhi ka charge" : "Trial status"}</dt>
+          <dd>{paid ? complimentary ? "₹0" : currentPlan ? `₹${currentPlan.price}/${currentPlan.interval}` : "Paid" : earlyAccess ? "₹0" : hasAccess ? `${subscription.trialDaysLeft} din baaki` : "Khatam"}</dd>
         </div>
         <div>
           <dt>Photo uploads</dt>
