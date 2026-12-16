@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ImagePlus, LockKeyhole, Pencil, Plus, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
+import { ImagePlus, LockKeyhole, Pencil, Plus, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
 import ShopPoster from "./ShopPoster";
 import { ApiError, api, clearSession, getToken, setSession } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -279,7 +279,7 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
     { label: "Dukaan chalu", done: shop.published },
     { label: "Pehla order", done: (me.orders?.total ?? 0) > 0 },
   ];
-  const trialLeft = subscription && subscription.status === "trial" && subscription.billingLive ? subscription.trialDaysLeft : null;
+  const trialLeft = subscription && !subscription.canUploadPhotos && subscription.billingLive ? subscription.trialDaysLeft : null;
 
   if (preview) return <Storefront
     shop={subscription?.canUploadPhotos ? shop : { ...shop, logo: "", cover: "" }}
@@ -355,7 +355,7 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
             </div>
           </section>}
           {Boolean(me.orders?.total) && <OrdersTab newCount={newOrders} onChange={() => void reload()} recent onSeeAll={() => setTab("orders")} />}
-          {shop.published && subscription && !["active", "authenticated"].includes(subscription.status) && <section className={`${styles.card} ${styles.priceCard}`}>
+          {shop.published && subscription && !subscription.canUploadPhotos && <section className={`${styles.card} ${styles.priceCard}`}>
             <div><b>{subscription.billingLive ? trialLeft && subscription.hasAccess ? `Free trial · ${trialLeft} din baaki` : "Plan status dekhein" : "Dukaan free chal rahi hai"}</b><span>Mahina ₹{DUKAAN_PRICE.monthly} · Saal ₹{DUKAAN_PRICE.yearly}</span></div>
             <button type="button" className={styles.ghost} onClick={() => setTab("plan")}>Plan dekhein</button>
           </section>}
@@ -798,26 +798,40 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
 }) {
   const [busy, setBusy] = useState<BillingOption | null>(null);
   const [error, setError] = useState("");
-  const paid = subscription.status === "active" || subscription.status === "authenticated";
+  const paid = subscription.canUploadPhotos;
+  const pending = !paid && ["authenticated", "pending", "active"].includes(subscription.status);
   const earlyAccess = !paid && !subscription.billingLive;
   const hasAccess = earlyAccess || subscription.hasAccess;
   const currentPlan = billingOptions.find(option => option.key === subscription.planKey);
-  const title = paid ? currentPlan ? `${currentPlan.name} plan` : "Paid plan" : earlyAccess ? "Free access" : hasAccess ? "Free trial" : "Free trial khatam";
+  const title = pending ? "Payment pending" : paid ? currentPlan ? `${currentPlan.name} plan` : "Paid plan" : earlyAccess ? "Free access" : hasAccess ? "Free trial" : "Free trial khatam";
   const paidUntil = subscription.paidUntil ? new Date(subscription.paidUntil) : null;
   const date = paidUntil && Number.isFinite(paidUntil.getTime()) ? new Intl.DateTimeFormat("en-IN", {
     day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
   }).format(paidUntil) : null;
-  const billingNote = paid ? date ? `Paid access ${date} tak hai.` : "Aapka subscription record ho gaya hai."
+  const billingNote = pending ? "Payment confirm hone par plan chalu hoga. Dobara payment na karein." : paid ? date ? `Paid access ${date} tak hai.` : "Aapka subscription record ho gaya hai."
     : earlyAccess ? `Paid plans launch hone par ${DUKAAN_PRICE.trialDays} din ka free trial milega.`
-    : hasAccess ? "Trial ke baad plan lekar online orders jaari rakhein."
+    : hasAccess ? "15 din ka trial khatam hone par bina paid plan ke online orders band ho jayenge."
     : "Online orders dobara lene ke liye plan chunein.";
   const savings = DUKAAN_PRICE.monthly * 12 - DUKAAN_PRICE.yearly;
+
+  useEffect(() => {
+    // Back from hosted checkout can restore a frozen page without remounting it.
+    const onReturn = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setBusy(null);
+        void reload(true);
+      }
+    };
+    window.addEventListener("pageshow", onReturn);
+    return () => window.removeEventListener("pageshow", onReturn);
+  }, [reload]);
 
   async function subscribe(planKey: BillingOption) {
     setBusy(planKey);
     setError("");
     try {
       const { checkoutUrl } = await api<{ checkoutUrl: string }>("/dukaan/billing/subscribe", { method: "POST", body: JSON.stringify({ planKey }) });
+      if (!checkoutUrl) throw new Error("Checkout link nahi mila.");
       window.location.assign(checkoutUrl);
     } catch (err) {
       setError(message(err));
@@ -826,13 +840,14 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
   }
 
   return <div className={styles.billingWorkspace}>
-    <section className={styles.billingSummary} aria-labelledby="current-plan">
+    <section className={styles.billingSummary} data-state={paid ? "paid" : !hasAccess ? "expired" : "trial"} aria-labelledby="current-plan">
       <div className={styles.billingOverview}>
         <span className={styles.billingIcon}><CreditCard size={23} aria-hidden="true" /></span>
         <div>
           <p className={styles.currentPlanLabel}>Aapka current plan</p>
           <h2 id="current-plan">{title}</h2>
           <p>{billingNote}</p>
+          {subscription.subscriptionId && !paid && <button type="button" className={styles.ghost} onClick={() => void reload(true)}>Payment status check karein</button>}
         </div>
       </div>
       <dl className={styles.billingFacts}>
@@ -851,29 +866,40 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
       </dl>
     </section>
 
-    {!paid && <section className={styles.billingOptions} aria-labelledby="billing-options">
+    {!pending && <section className={styles.billingOptions} aria-labelledby="billing-options">
       <div className={styles.billingHeading}>
-        <div><h2 id="billing-options">Plan options</h2><p>{earlyAccess ? "Paid billing shuru hone ke baad ye options milenge." : "Monthly ya yearly billing chunein."}</p></div>
-        {earlyAccess && <span className={`${styles.pill} ${styles.warn}`}>Billing abhi shuru nahi hui</span>}
+        <div><h2 id="billing-options">{paid ? "Aapka plan" : "Apna plan chunein"}</h2>
+          <p>{earlyAccess ? "Billing abhi shuru nahi hui." : paid ? "Plan mein shamil suvidhayein" : "Payment hote hi plan shuru hoga aur bacha hua trial khatam ho jayega."}</p>
+        </div>
+        {!earlyAccess && <span className={styles.secure}><LockKeyhole size={14} />Secure payments by Razorpay</span>}
       </div>
       <div className={styles.billingGrid}>
-        {billingOptions.map(option => <article key={option.key} className={styles.billingOption} data-yearly={option.key === "yearly"}>
-          <div className={styles.billingOptionTop}>
-            <span className={styles.billingPlanIcon}><CalendarDays size={18} aria-hidden="true" /></span>
+        {billingOptions.map(option => {
+          const yearly = option.key === "yearly";
+          const mine = paid && subscription.planKey === option.key;
+          return <article key={option.key} className={styles.billingOption} data-yearly={yearly} data-mine={mine}>
+            {mine ? <b className={styles.ribbon}>✓ Current plan</b> : yearly && <b className={styles.ribbon}>★ Best value</b>}
             <h3>{option.name}</h3>
-            {option.key === "yearly" && <span className={styles.savingsBadge}>₹{savings} ki bachat</span>}
-          </div>
-          <p className={styles.billingPrice}><strong>₹{option.price}</strong><span>/ {option.interval}</span></p>
-          <p className={styles.billingDetail}>{option.detail}</p>
-          <p className={styles.billingDetail}>Saaman ki photos, dukaan ka logo aur cover photo included hain.</p>
-          {!earlyAccess && <button type="button" className={option.key === "yearly" ? styles.primary : styles.ghost} disabled={busy !== null} onClick={() => void subscribe(option.key)}>
-            {busy === option.key ? "Checkout khul raha hai…" : `${option.name} plan lein`}
-            {busy !== option.key && <ArrowRight size={16} aria-hidden="true" />}
-          </button>}
-        </article>)}
+            <p className={styles.billingPrice}><strong>₹{option.price}</strong><span>/ {option.interval}</span></p>
+            <p className={styles.planSub}>{option.detail}{yearly && <span className={styles.saveAmount}>₹{savings} ki bachat</span>}</p>
+            <ul>
+              <li>Online catalog aur orders</li>
+              <li>Saaman ki photos</li>
+              <li>Dukaan ka logo aur cover photo</li>
+              <li>WhatsApp link aur QR poster</li>
+            </ul>
+            {mine && <div className={styles.onPlan}>✓ Aapka current plan</div>}
+            {!paid && !earlyAccess && <>
+              <p className={styles.billingDetail}>Abhi ₹{option.price}, phir har {yearly ? "saal" : "mahine"} ₹{option.price} auto-debit.</p>
+              <button type="button" className={yearly ? styles.primary : styles.ghost} disabled={busy !== null} onClick={() => void subscribe(option.key)}>
+                {busy === option.key ? "Checkout khul raha hai…" : `₹${option.price} pay karein`}
+                {busy !== option.key && <ArrowRight size={16} aria-hidden="true" />}
+              </button>
+            </>}
+          </article>;
+        })}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      {subscription.subscriptionId && <button type="button" className={styles.ghost} onClick={() => void reload(true)}>Payment status check karein</button>}
     </section>}
 
     {hasAccess && <section className={styles.billingNext} aria-label="Dukaan ka agla kadam">
