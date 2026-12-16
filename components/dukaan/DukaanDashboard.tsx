@@ -11,7 +11,7 @@ import {
   type DukaanItem, type DukaanItemInput, type DukaanOrder, type DukaanShop, type DukaanSubscription,
 } from "@/lib/dukaan";
 import { DukaanAccount, DukaanBrand, DukaanEmailForm } from "./DukaanAccount";
-import Storefront from "./Storefront";
+import Storefront, { ShopPhoto } from "./Storefront";
 import { useDialogFocus } from "./useDialogFocus";
 import styles from "./dashboard.module.css";
 
@@ -284,8 +284,8 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
   const trialLeft = subscription && subscription.status === "trial" && subscription.billingLive ? subscription.trialDaysLeft : null;
 
   if (preview) return <Storefront
-    shop={shop}
-    items={me.items.filter(item => item.inStock)}
+    shop={subscription?.canUploadPhotos ? shop : { ...shop, logo: "", cover: "" }}
+    items={me.items.filter(item => item.inStock).map(item => subscription?.canUploadPhotos ? item : { ...item, photo: "" })}
     preview
     top={<div className={styles.previewBar}><strong>Storefront preview</strong><button className={styles.ghost} type="button" onClick={() => setPreview(false)}>Dashboard par wapas</button></div>}
   />;
@@ -384,9 +384,9 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
             </div>
           </div>}
         </section>}
-        {tab === "items" && <ItemsTab items={me.items} reload={reload} onReview={() => setTab("overview")} unpublished={!shop.published} />}
+        {tab === "items" && <ItemsTab canUploadPhotos={Boolean(subscription?.canUploadPhotos)} items={me.items} reload={reload} onReview={() => setTab("overview")} unpublished={!shop.published} />}
         {tab === "orders" && <OrdersTab newCount={newOrders} onChange={() => void reload()} />}
-        {tab === "shop" && <ShopTab shop={shop} reload={reload} />}
+        {tab === "shop" && <ShopTab canUploadPhotos={Boolean(subscription?.canUploadPhotos)} shop={shop} reload={reload} />}
         {tab === "plan" && (subscription
           ? <PlanTab subscription={subscription} reload={reload} shopPublished={shop.published} onNavigate={setTab} />
           : <p className={styles.empty}>Abhi koi plan nahi hai.</p>)}
@@ -397,7 +397,7 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
 
 const emptyItem = (): DukaanItemInput => ({ name: "", nameHi: "", category: "Other", unit: "", price: 0, mrp: null, photo: "", emoji: "", inStock: true, sortOrder: 0 });
 
-function ItemsTab({ items, reload, onReview, unpublished }: { items: DukaanItem[]; reload: (refresh?: boolean) => Promise<void>; onReview: () => void; unpublished: boolean }) {
+function ItemsTab({ canUploadPhotos, items, reload, onReview, unpublished }: { canUploadPhotos: boolean; items: DukaanItem[]; reload: (refresh?: boolean) => Promise<void>; onReview: () => void; unpublished: boolean }) {
   const [editing, setEditing] = useState<{ id?: number; item: DukaanItemInput } | null>(null);
   const [starter, setStarter] = useState(false);
   const [query, setQuery] = useState("");
@@ -443,7 +443,7 @@ function ItemsTab({ items, reload, onReview, unpublished }: { items: DukaanItem[
       </div>)}
     </div>
     {editingRates && <RateSheet items={shown} onClose={() => setEditingRates(false)} onSaved={() => reload()} />}
-    {editing && <ItemSheet initial={editing.item} id={editing.id} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
+    {editing && <ItemSheet canUploadPhotos={canUploadPhotos} initial={editing.item} id={editing.id} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
     {starter && <StarterSheet existing={items} onClose={() => setStarter(false)} onAdded={async () => { setStarter(false); await reload(); }} />}
   </section>;
 }
@@ -490,7 +490,7 @@ function RateSheet({ items, onClose, onSaved }: { items: DukaanItem[]; onClose: 
   </div>;
 }
 
-function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput; id?: number; onClose: () => void; onSaved: () => Promise<void> }) {
+function ItemSheet({ canUploadPhotos, initial, id, onClose, onSaved }: { canUploadPhotos: boolean; initial: DukaanItemInput; id?: number; onClose: () => void; onSaved: () => Promise<void> }) {
   const dialog = useDialogFocus(true, onClose);
   const [item, setItem] = useState(initial);
   const [price, setPrice] = useState(initial.price ? String(initial.price) : "");
@@ -501,6 +501,7 @@ function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput
   const set = (changes: Partial<DukaanItemInput>) => setItem(current => ({ ...current, ...changes }));
 
   async function upload(file: File) {
+    if (file.size > 8 * 1024 * 1024) { setError("8 MB se chhoti photo chunein"); return; }
     setUploading(true); setError("");
     try {
       const form = new FormData(); form.append("photo", file);
@@ -529,16 +530,17 @@ function ItemSheet({ initial, id, onClose, onSaved }: { initial: DukaanItemInput
     <section ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Saaman" onClick={e => e.stopPropagation()}>
       <header className={styles.sheetHead}><h2>{id ? "Saaman badlein" : "Naya saaman"}</h2><button type="button" className={styles.close} onClick={onClose} aria-label="Band karein">×</button></header>
       <form className={styles.form} onSubmit={save}>
-        <div className={styles.photoPick}>
-          <div style={{ display: "grid", gap: 6 }}>
-            <label className={styles.ghost} style={{ cursor: "pointer" }}>
-              {uploading ? "Photo chadh rahi hai…" : item.photo ? "📷 Photo badlein" : "📷 Photo daalein"}
-              <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }} />
+        {canUploadPhotos ? <div className={styles.photoPick}>
+          <ShopPhoto path={item.photo} className={styles.photoPreview} />
+          <div className={styles.field}>
+            <label>Saaman ki photo
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }} />
             </label>
-            {item.photo && <button type="button" className={styles.ghost} onClick={() => set({ photo: "" })}>Photo hatayein</button>}
-            <small className={styles.small}>Abhi dukaan par sirf saaman ka naam dikhega.</small>
+            {uploading && <small role="status">Photo upload ho rahi hai…</small>}
+            {item.photo && <button type="button" disabled={uploading || busy} className={styles.ghost} onClick={() => set({ photo: "" })}>Photo hatayein</button>}
+            <small className={styles.small}>JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein.</small>
           </div>
-        </div>
+        </div> : <p className={styles.planNote}>Saaman ki photo paid plan mein jod sakte hain. Bina photo ke bhi saaman save kar sakte hain.</p>}
         <label className={styles.field}>Naam<input required maxLength={120} value={item.name} onChange={e => set({ name: e.target.value })} placeholder="Jaise: Chakki Atta" /></label>
         <div className={styles.row2}>
           <label className={styles.field}>Hindi naam <small>(zaroori nahi)</small><input maxLength={120} value={item.nameHi} onChange={e => set({ nameHi: e.target.value })} placeholder="चक्की आटा" /></label>
@@ -702,7 +704,7 @@ function OrdersTab({ newCount, onChange, recent = false, onSeeAll }: { newCount:
   </section>;
 }
 
-function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolean) => Promise<void> }) {
+function ShopTab({ canUploadPhotos, shop, reload }: { canUploadPhotos: boolean; shop: DukaanShop; reload: (refresh?: boolean) => Promise<void> }) {
   const [form, setForm] = useState({ ...shop, deliveryFee: String(shop.deliveryFee), freeDeliveryFrom: String(shop.freeDeliveryFrom), minOrder: String(shop.minOrder) });
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -736,9 +738,10 @@ function ShopTab({ shop, reload }: { shop: DukaanShop; reload: (refresh?: boolea
     <form className={styles.form} onSubmit={save}>
       <fieldset className={styles.settingsGroup}>
         <legend>Profile aur storefront</legend>
-        <p className={styles.small}>Abhi logo aur cover ki jagah dukaan ka naam dikhega. JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein.</p>
-        {(["logo", "cover"] as const).map(field => <div key={field} className={styles.field}>
+        <p className={canUploadPhotos ? styles.small : styles.planNote}>{canUploadPhotos ? "JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein." : "Dukaan ka logo aur cover photo paid plan mein milte hain."}</p>
+        {canUploadPhotos && (["logo", "cover"] as const).map(field => <div key={field} className={styles.field}>
           <span>{field === "logo" ? "Dukaan ka logo" : "Dukaan ki cover photo"}</span>
+          <ShopPhoto path={form[field]} className={field === "logo" ? styles.photoPreview : styles.coverPreview} />
           <input aria-label={field === "logo" ? "Dukaan logo upload" : "Dukaan cover upload"} type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={event => { const file = event.target.files?.[0]; if (file) void uploadBranding(field, file); event.target.value = ""; }} />
           {form[field] && <button type="button" className={styles.ghost} disabled={uploading || busy} onClick={() => set({ [field]: "" })}>Photo hatayein</button>}
         </div>)}
@@ -831,6 +834,10 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
           <dd>{paid ? currentPlan ? `₹${currentPlan.price}/${currentPlan.interval}` : "Paid" : earlyAccess ? "₹0" : hasAccess ? `${subscription.trialDaysLeft} din baaki` : "Khatam"}</dd>
         </div>
         <div>
+          <dt>Photo uploads</dt>
+          <dd>{subscription.canUploadPhotos ? "Chalu" : "Paid plan mein available"}</dd>
+        </div>
+        <div>
           <dt>Online orders</dt>
           <dd><span className={`${styles.billingDot} ${shopPublished && hasAccess ? styles.billingDotLive : ""}`} aria-hidden="true" />{shopPublished && hasAccess ? "Chalu" : "Band"}</dd>
         </div>
@@ -851,6 +858,7 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
           </div>
           <p className={styles.billingPrice}><strong>₹{option.price}</strong><span>/ {option.interval}</span></p>
           <p className={styles.billingDetail}>{option.detail}</p>
+          <p className={styles.billingDetail}>Saaman ki photos, dukaan ka logo aur cover photo included hain.</p>
           {!earlyAccess && <button type="button" className={option.key === "yearly" ? styles.primary : styles.ghost} disabled={busy !== null} onClick={() => void subscribe(option.key)}>
             {busy === option.key ? "Checkout khul raha hai…" : `${option.name} plan lein`}
             {busy !== option.key && <ArrowRight size={16} aria-hidden="true" />}

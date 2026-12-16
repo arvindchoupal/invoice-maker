@@ -28,6 +28,21 @@ const mobileDigits = (value: string) => {
   return digits;
 };
 
+function shopPhotoUrl(path: string | undefined) {
+  if (!path || !/^\/uploads\/dukaan\/[a-f0-9-]{36}\.webp$/.test(path)) return undefined;
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://api.invoicewala.shop/api";
+  return apiUrl.startsWith("/") ? path : new URL(path, apiUrl).href;
+}
+
+export function ShopPhoto({ path, className, lazy }: { path?: string; className: string; lazy?: boolean }) {
+  const src = shopPhotoUrl(path);
+  if (!src) return null;
+  // Hostinger serves the already-compressed WebP directly.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img key={src} src={src} alt="" className={className} loading={lazy ? "lazy" : undefined} decoding="async"
+    onError={event => { event.currentTarget.hidden = true; }} />;
+}
+
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").toUpperCase() || "D";
 
 /** The customer's side of a kirana shop: browse, cart, order. Used by the live /shop/<slug> page and by the demo. */
@@ -83,6 +98,10 @@ export default function Storefront({ shop, items, demo = false, preview = false,
   const saved = lines.reduce((s, l) => s + l.qty * Math.max(0, (l.item.mrp ?? l.item.price) - l.item.price), 0);
   const belowMin = shop.minOrder > 0 && subtotal < shop.minOrder;
   const open = isOpenNow(shop.openTime, shop.closeTime);
+  const contact = mobileDigits(shop.whatsapp || "");
+  const requestLink = !demo && !preview && query.trim() && /^[6-9]\d{9}$/.test(contact)
+    ? `https://wa.me/91${contact}?text=${encodeURIComponent(`Namaste, kya aapke paas ${query.trim()} hai?`)}`
+    : null;
   const upi = demo || Boolean(shop.upiId);
 
   const change = (id: number, by: number) => setCart(c => {
@@ -158,7 +177,9 @@ export default function Storefront({ shop, items, demo = false, preview = false,
     <div inert={sheet}>
       {top}
       <header className={styles.hero}>
+        <ShopPhoto path={shop.cover} className={styles.coverPhoto} />
         <div className={styles.heroTop}>
+          <ShopPhoto path={shop.logo} className={styles.logoPhoto} />
           <div className={styles.heroText}>
             <h1>{shop.name}</h1>
             {shop.address && <p>📍 {shop.address}</p>}
@@ -189,6 +210,7 @@ export default function Storefront({ shop, items, demo = false, preview = false,
         {shown.map(item => {
           const qty = cart[item.id] ?? 0;
           return <article key={item.id} className={styles.card}>
+            <ShopPhoto path={item.photo} className={styles.productPhoto} lazy />
             {item.tag && <em className={styles.tag}>{item.tag}</em>}
             <h2>{item.name}</h2>
             <small className={styles.hindi}>{[item.nameHi, item.unit].filter(Boolean).join(" · ")}</small>
@@ -204,7 +226,13 @@ export default function Storefront({ shop, items, demo = false, preview = false,
             </div>
           </article>;
         })}
-        {!shown.length && <p className={styles.empty}>{items.length ? `“${query}” nahi mila. Dukaan wale ko WhatsApp par likh dijiye, wo mangwa denge 🙂` : "Dukaan wale abhi saaman jod rahe hain. Thodi der baad dekhiye 🙂"}</p>}
+        {!shown.length && <div className={styles.empty}>
+          {items.length ? <>
+            <p role="status">{query.trim() ? `“${query.trim()}” nahi mila.` : "Is category mein koi saaman nahi hai."}</p>
+            {requestLink && <a className={styles.waBtn} href={requestLink} target="_blank" rel="noopener noreferrer">WhatsApp par poochhein</a>}
+            <button type="button" className={styles.add} onClick={() => { setCat("all"); setQuery(""); }}>Sab saaman dekhein</button>
+          </> : "Dukaan wale abhi saaman jod rahe hain. Thodi der baad dekhiye 🙂"}
+        </div>}
       </main>
 
       {bottom}

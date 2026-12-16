@@ -128,3 +128,9 @@
 .receipt h2 { margin: 0 0 10px; font-size: 18px; }
 .receipt :is(p, ul) { margin: 6px 0 12px; color: var(--muted); }
 .receipt ul { padding-left: 18px; list-style: disc; }
+
+.coverPhoto { width: 100%; max-width: 980px; max-height: 220px; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 12px; margin: 0 auto 12px; }
+.coverPhoto:not([hidden]) { display: block; }
+.logoPhoto { width: 54px; height: 54px; flex: none; object-fit: contain; background: white; border-radius: 10px; }
+.productPhoto { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f8fafc; border-radius: 8px; margin-bottom: 8px; }
+.empty p { overflow-wrap: anywhere; margin-bottom: 16px; }

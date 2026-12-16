@@ -11,7 +11,7 @@ export type DukaanItem = {
 export type DukaanItemInput = Omit<DukaanItem, "id">;
 export type DukaanSubscription = {
   planKey: "monthly" | "yearly" | null; status: string; trialEndsAt: string; subscriptionId: string | null;
-  paidUntil: string | null; hasAccess: boolean; trialDaysLeft: number;
+  paidUntil: string | null; canUploadPhotos: boolean; hasAccess: boolean; trialDaysLeft: number;
 };
 export type DukaanOrder = {
   id: number; orderNo: number; name: string; phone: string; address: string; subtotal: number; deliveryFee: number; total: number;
