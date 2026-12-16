@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ImagePlus, LockKeyhole, Pencil, Plus, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
+import { ChevronDown, ListPlus, IndianRupee, Search, ImagePlus, LockKeyhole, Pencil, Plus, ArrowLeft, ArrowRight, ArrowUpRight, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
 import ShopPoster from "./ShopPoster";
 import { ApiError, api, clearSession, getToken, setSession } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -25,6 +25,10 @@ const sections = {
   plan: { title: "Plan", description: "Apni dukaan ka plan dekhein", icon: CreditCard },
 };
 type Tab = keyof typeof sections;
+const phoneTabs = [
+  ["overview", "Home"], ["items", "Saaman"], ["orders", "Orders"],
+  ["sharing", "Link & QR"], ["shop", "Settings"],
+] as const;
 
 function subscribeSession(onChange: () => void) {
   window.addEventListener("invoicewala-session", onChange);
@@ -380,6 +384,17 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
           ? <PlanTab subscription={subscription} reload={reload} shopPublished={shop.published} onNavigate={setTab} />
           : <p className={styles.empty}>Abhi koi plan nahi hai.</p>)}
       </main>
+      <nav className={styles.phoneTabs} aria-label="Dukaan shortcuts" inert={menuOpen}>
+        {phoneTabs.map(([key, label]) => {
+          const Icon = sections[key].icon;
+          return <button key={key} type="button" aria-current={tab === key ? "page" : undefined}
+            onClick={() => { setTab(key); window.scrollTo({ top: 0, behavior: "instant" }); }}>
+            <Icon size={21} aria-hidden="true" />
+            {label}
+            {key === "orders" && newOrders > 0 && <span className={styles.badge} aria-label={`${newOrders} naye orders`}>{newOrders > 99 ? "99+" : newOrders}</span>}
+          </button>;
+        })}
+      </nav>
     </div>
   </div>;
 }
@@ -407,17 +422,17 @@ function ItemsTab({ canUploadPhotos, items, reload, onReview, unpublished }: { c
     catch (err) { setError(message(err)); }
   }
 
-  return <section>
+  return <section className={styles.catalog}>
     <div className={styles.toolbar}>
-      <button type="button" className={styles.ghost} onClick={() => setStarter(true)}>Tayaar list se jodein</button>
       <button type="button" className={styles.primary} onClick={() => setEditing({ item: emptyItem() })}><Plus size={17}/>Naya saaman</button>
-      {shown.length > 0 && <button type="button" className={styles.ghost} onClick={() => setEditingRates(true)}>Rates badlein</button>}
-      {unpublished && items.some(item => item.inStock) && <button type="button" className={styles.ghost} onClick={onReview}>Publish review karein</button>}
+      <button type="button" className={styles.ghost} onClick={() => setStarter(true)} aria-label="Tayaar list se jodein"><ListPlus size={17} aria-hidden="true"/>List se jodein</button>
+      {shown.length > 0 && <button type="button" className={styles.ghost} onClick={() => setEditingRates(true)}><IndianRupee size={16} aria-hidden="true"/>Rates badlein</button>}
+      {unpublished && items.some(item => item.inStock) && <button type="button" className={`${styles.ghost} ${styles.review}`} onClick={onReview}>Publish review karein</button>}
     </div>
     {items.length > 0 && <div className={styles.filters}>
-      <label className={styles.field}>Saaman dhoondhiye<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Naam se search karein" /></label>
-      <label className={styles.field}>Category<select value={category} onChange={event => setCategory(event.target.value)}><option value="">Sabhi categories</option>{categories.map(value => <option key={value}>{value}</option>)}</select></label>
-      <label className={styles.field}>Stock<select value={stock} onChange={event => setStock(event.target.value)}><option value="">Sabhi</option><option value="in">Stock mein</option><option value="out">Khatam</option></select></label>
+      <label className={`${styles.field} ${styles.catalogSearch}`}><Search size={18} aria-hidden="true"/><input aria-label="Saaman dhoondhiye" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Saaman ka naam dhoondhein" /></label>
+      <label className={styles.field}>Category<select value={category} onChange={event => setCategory(event.target.value)}><option value="">Sabhi categories</option>{categories.map(value => <option key={value}>{value}</option>)}</select><ChevronDown size={16} aria-hidden="true"/></label>
+      <label className={styles.field}>Stock<select value={stock} onChange={event => setStock(event.target.value)}><option value="">Sabhi</option><option value="in">Stock mein</option><option value="out">Khatam</option></select><ChevronDown size={16} aria-hidden="true"/></label>
     </div>}
     {error && <div className={styles.error}>{error}</div>}
     {!items.length && <p className={styles.empty}>Abhi koi saaman nahi. “Tayaar list se jodein” dabaiye: 40+ aam saaman ek click mein.</p>}
@@ -425,7 +440,7 @@ function ItemsTab({ canUploadPhotos, items, reload, onReview, unpublished }: { c
     {shown.length > 0 && <div className={styles.listHead}><span>Saaman ({shown.length})</span><span>Rate</span><span>Stock / Edit</span></div>}
     <div className={styles.items}>
       {shown.map(item => <div key={item.id} className={`${styles.item} ${item.inStock ? "" : styles.outOfStock}`}>
-        <div className={styles.itemText}><b>{item.name}</b><small>{[item.unit, item.category].filter(Boolean).join(" · ")}</small></div>
+        <div className={styles.itemText}><b>{item.name}</b><small><strong>{rupee(item.price)}</strong>{[item.unit, item.category].filter(Boolean).join(" · ")}</small></div>
         <strong className={styles.rate}>{rupee(item.price)}</strong>
         <div className={styles.itemActions}>
           <button type="button" className={styles.switch} aria-pressed={item.inStock} onClick={() => void toggle(item)} aria-label={item.name + " ka stock"} title="Stock">{item.inStock ? "Stock ✓" : "Khatam"}</button>

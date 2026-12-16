@@ -356,3 +356,59 @@
   .billingGrid { grid-template-columns: minmax(0,1fr); gap: 26px; }
   .billingOption { padding: 24px 18px 18px; }
 }
+
+.catalogSearch, .catalog .filters label { position: relative; }
+.catalog .filters svg { position: absolute; right: 12px; bottom: 15px; color: var(--muted); pointer-events: none; }
+.catalog .catalogSearch svg { left: 14px; bottom: 14px; }
+.catalog .filters :is(input, select) { height: 46px; border-radius: 10px; }
+.catalog .filters select { appearance: none; padding-right: 32px; text-overflow: ellipsis; }
+.catalog .catalogSearch input { padding-left: 42px; }
+.itemText small strong { display: none; }
+@media (min-width: 561px) {
+  .catalog .rate { display: block; }
+}
+@media (max-width: 699px) {
+  .workspaceContent:has(.catalog) { padding-top: 12px; }
+  .workspaceContent:has(.catalog) .sectionDescription { display: none; }
+  .catalog > .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+  .catalog > .toolbar button { min-height: 44px; padding: 8px 4px; border-radius: 10px; gap: 5px; }
+  .catalog > .toolbar .primary, .catalog .review, .catalog > .toolbar button:nth-child(2):last-child { grid-column: 1 / -1; }
+  .catalog .filters { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; }
+  .catalogSearch { grid-column: 1 / -1; }
+  .catalog .filters label { font-size: 13px; font-weight: 600; }
+  .catalog .filters select { padding-left: 10px; }
+}
+@media (max-width: 560px) {
+  .catalog .listHead { padding-block: 10px; font-size: 12px; }
+  .catalog .item { padding: 12px; }
+  .catalog .rate { display: none; }
+  .catalog .itemActions { grid-row: 1; }
+  .catalog .itemActions button { min-height: 44px; }
+  .catalog .iconBtn { width: 44px; }
+  .catalog .switch { min-width: 68px; padding: 0 6px; font-weight: 650; }
+  .catalog .itemText b { font-size: 15px; font-weight: 650; white-space: normal; line-height: 1.35; }
+  .itemText small { display: block; margin-top: 4px; font-size: 12px; }
+  .itemText small strong { display: inline; color: var(--ink); font-size: 14px; margin-right: 8px; }
+}
+
+.phoneTabs { display: none; }
+@media screen and (max-width: 760px) {
+  .workspaceMain { --tab-height: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .workspaceContent { padding-bottom: calc(var(--tab-height) + 20px); }
+  .settingsActions { bottom: var(--tab-height); padding-bottom: 8px; }
+  .phoneTabs {
+    position: fixed; inset: auto 0 0; z-index: 17;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    min-height: var(--tab-height); padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: white; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px #0f172a08;
+  }
+  .phoneTabs button {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 8px 0; border: 0; background: transparent; color: var(--muted);
+    font-size: clamp(11px, 3vw, 12px); font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  .phoneTabs button[aria-current] { color: var(--accent-text); font-weight: 750; background: linear-gradient(var(--peach), white); }
+  .phoneTabs button[aria-current]::before { content: ""; position: absolute; inset: 0 24% auto; height: 3px; border-radius: 0 0 4px 4px; background: var(--accent-action); }
+  .phoneTabs .badge { position: absolute; top: 4px; left: calc(50% + 4px); font-size: 10px; padding: 0 4px; border: 2px solid white; }
+  .workspaceMain:has(.backdrop) .phoneTabs { display: none; }
+}
