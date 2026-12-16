@@ -440,7 +440,13 @@ function ItemsTab({ canUploadPhotos, items, reload, onReview, unpublished }: { c
     {shown.length > 0 && <div className={styles.listHead}><span>Saaman ({shown.length})</span><span>Rate</span><span>Stock / Edit</span></div>}
     <div className={styles.items}>
       {shown.map(item => <div key={item.id} className={`${styles.item} ${item.inStock ? "" : styles.outOfStock}`}>
-        <div className={styles.itemText}><b>{item.name}</b><small><strong>{rupee(item.price)}</strong>{[item.unit, item.category].filter(Boolean).join(" · ")}</small></div>
+        <div className={styles.itemSummary}>
+          <span className={styles.thumbnail} aria-hidden="true">
+            {item.emoji || <Package size={20} />}
+            {canUploadPhotos && item.photo && <ShopPhoto path={item.photo} className={styles.thumbnailImage} lazy />}
+          </span>
+          <div className={styles.itemText}><b>{item.name}</b><small><strong>{rupee(item.price)}</strong>{[item.unit, item.category].filter(Boolean).join(" · ")}</small></div>
+        </div>
         <strong className={styles.rate}>{rupee(item.price)}</strong>
         <div className={styles.itemActions}>
           <button type="button" className={styles.switch} aria-pressed={item.inStock} onClick={() => void toggle(item)} aria-label={item.name + " ka stock"} title="Stock">{item.inStock ? "Stock ✓" : "Khatam"}</button>

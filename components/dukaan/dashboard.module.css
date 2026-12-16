@@ -412,3 +412,23 @@
   .phoneTabs .badge { position: absolute; top: 4px; left: calc(50% + 4px); font-size: 10px; padding: 0 4px; border: 2px solid white; }
   .workspaceMain:has(.backdrop) .phoneTabs { display: none; }
 }
+
+.itemSummary { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.thumbnail {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: clamp(32px, 11vw, 48px); aspect-ratio: 1; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--muted); font-size: 20px;
+}
+.thumbnailImage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: white; }
+
+@media screen {
+  .workspaceMain:has(.catalog) { display: flex; flex-direction: column; height: 100dvh; }
+  .workspaceMain:has(.catalog) .topbar { flex: none; }
+  .workspaceContent:has(.catalog) {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto;
+    padding-bottom: calc(var(--tab-height, 0px) + 12px);
+  }
+  .catalog { display: flex; flex-direction: column; flex: 1 0 0px; min-height: min-content; }
+  .catalog > * { flex: none; }
+  .catalog .items { flex: 1 1 0px; min-height: 100px; overflow-y: auto; align-content: start; }
+}
