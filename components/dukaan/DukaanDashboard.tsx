@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
-import QRCode from "qrcode";
+import { ImagePlus, LockKeyhole, Pencil, Plus, ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ClipboardList, CreditCard, LayoutDashboard, LogOut, Menu, Package, QrCode, Settings, Store, X } from "lucide-react";
+import ShopPoster from "./ShopPoster";
 import { ApiError, api, clearSession, getToken, setSession } from "@/lib/api";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import {
@@ -226,11 +226,9 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
   const ActiveIcon = active.icon;
   const { shop, subscription } = me;
   const link = shopLink(shop.slug);
-  const [qr, setQr] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { void QRCode.toDataURL(link, { width: 300, margin: 4 }).then(setQr).catch(() => setQr("")); }, [link]);
 
   async function publish(published: boolean) {
     setBusy(true); setError("");
@@ -373,16 +371,7 @@ function Manage({ me, reload, onLogout, loadError }: { me: Me & { shop: DukaanSh
             <a className={styles.ghost} href={share} target="_blank" rel="noopener noreferrer">WhatsApp par share karein</a>
           </div>
           {copyMessage && <p className={styles.small} role="status">{copyMessage}</p>}
-          {qr && <div className={styles.poster} aria-hidden="true"><h2>{shop.name}</h2><p>Scan karke order karein</p><img src={qr} alt="" /><p>{link}</p></div>}
-          {qr && <div className={styles.qr}>
-            <img src={qr} alt={`${shop.name} ka QR code`} />
-            <div><b>Counter par QR lagaiye</b><p className={styles.small}>{readyToOrder ? "Grahak scan karke order de sakte hain." : "QR share karne se pehle online orders chalu karein."}</p>
-              <div className={styles.toolbar}>
-                <a className={styles.ghost} href={qr} download={`${shop.slug}-qr.png`}>QR download</a>
-                <button type="button" className={styles.ghost} onClick={() => window.print()}>Counter poster print karein</button>
-              </div>
-            </div>
-          </div>}
+          <ShopPoster name={shop.name} slug={shop.slug} link={link} live={readyToOrder} />
         </section>}
         {tab === "items" && <ItemsTab canUploadPhotos={Boolean(subscription?.canUploadPhotos)} items={me.items} reload={reload} onReview={() => setTab("overview")} unpublished={!shop.published} />}
         {tab === "orders" && <OrdersTab newCount={newOrders} onChange={() => void reload()} />}
@@ -421,7 +410,7 @@ function ItemsTab({ canUploadPhotos, items, reload, onReview, unpublished }: { c
   return <section>
     <div className={styles.toolbar}>
       <button type="button" className={styles.ghost} onClick={() => setStarter(true)}>Tayaar list se jodein</button>
-      <button type="button" className={styles.primary} onClick={() => setEditing({ item: emptyItem() })}>＋ Naya saaman</button>
+      <button type="button" className={styles.primary} onClick={() => setEditing({ item: emptyItem() })}><Plus size={17}/>Naya saaman</button>
       {shown.length > 0 && <button type="button" className={styles.ghost} onClick={() => setEditingRates(true)}>Rates badlein</button>}
       {unpublished && items.some(item => item.inStock) && <button type="button" className={styles.ghost} onClick={onReview}>Publish review karein</button>}
     </div>
@@ -433,12 +422,14 @@ function ItemsTab({ canUploadPhotos, items, reload, onReview, unpublished }: { c
     {error && <div className={styles.error}>{error}</div>}
     {!items.length && <p className={styles.empty}>Abhi koi saaman nahi. “Tayaar list se jodein” dabaiye: 40+ aam saaman ek click mein.</p>}
     {items.length > 0 && !shown.length && <p className={styles.empty}>Is filter mein saaman nahi mila.</p>}
+    {shown.length > 0 && <div className={styles.listHead}><span>Saaman ({shown.length})</span><span>Rate</span><span>Stock / Edit</span></div>}
     <div className={styles.items}>
       {shown.map(item => <div key={item.id} className={`${styles.item} ${item.inStock ? "" : styles.outOfStock}`}>
-        <div className={styles.itemText}><b>{item.name}</b><small>{[item.unit, rupee(item.price), item.category].filter(Boolean).join(" · ")}</small></div>
+        <div className={styles.itemText}><b>{item.name}</b><small>{[item.unit, item.category].filter(Boolean).join(" · ")}</small></div>
+        <strong className={styles.rate}>{rupee(item.price)}</strong>
         <div className={styles.itemActions}>
-          <button type="button" className={styles.switch} aria-pressed={item.inStock} onClick={() => void toggle(item)} title="Stock">{item.inStock ? "Stock ✓" : "Khatam"}</button>
-          <button type="button" className={styles.iconBtn} aria-label={`${item.name} badlein`} onClick={() => { const { id, ...rest } = item; setEditing({ id, item: rest }); }}>✏️</button>
+          <button type="button" className={styles.switch} aria-pressed={item.inStock} onClick={() => void toggle(item)} aria-label={item.name + " ka stock"} title="Stock">{item.inStock ? "Stock ✓" : "Khatam"}</button>
+          <button type="button" className={styles.iconBtn} aria-label={`${item.name} badlein`} onClick={() => { const { id, ...rest } = item; setEditing({ id, item: rest }); }}><Pencil size={16}/></button>
         </div>
       </div>)}
     </div>
@@ -530,25 +521,41 @@ function ItemSheet({ canUploadPhotos, initial, id, onClose, onSaved }: { canUplo
     <section ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-label="Saaman" onClick={e => e.stopPropagation()}>
       <header className={styles.sheetHead}><h2>{id ? "Saaman badlein" : "Naya saaman"}</h2><button type="button" className={styles.close} onClick={onClose} aria-label="Band karein">×</button></header>
       <form className={styles.form} onSubmit={save}>
-        {canUploadPhotos ? <div className={styles.photoPick}>
-          <ShopPhoto path={item.photo} className={styles.photoPreview} />
-          <div className={styles.field}>
-            <label>Saaman ki photo
-              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || busy} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }} />
-            </label>
+        <div className={styles.itemPhoto}>
+          {item.photo && canUploadPhotos
+            ? <ShopPhoto path={item.photo} className={styles.photoPreview} />
+            : <span className={styles.photoPlaceholder}><ImagePlus size={24} aria-hidden="true" /></span>}
+          <div className={styles.photoDetails}>
+            <div className={styles.photoTitle}>Saaman ki photo
+              <span>{!canUploadPhotos && <LockKeyhole size={12} aria-hidden="true" />}Paid plan</span>
+            </div>
+            <small id="item-photo-help">{canUploadPhotos
+              ? "JPG, PNG ya WebP · Max 8 MB. Photo chunne ke baad Save karein."
+              : "Photo upload ke liye paid plan chahiye. Bina photo ke bhi save kar sakte hain."}</small>
+            <div className={styles.photoButtons}>
+              <label className={styles.ghost}>
+                {item.photo && canUploadPhotos ? "Photo badlein" : "Photo upload karein"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="item-photo-help"
+                  disabled={!canUploadPhotos || uploading || busy}
+                  onChange={e => {
+                    const file = e.target.files?.[0];
+                    if (file && canUploadPhotos) void upload(file);
+                    e.target.value = "";
+                  }} />
+              </label>
+              {canUploadPhotos && item.photo && <button type="button" disabled={uploading || busy} className={styles.ghost} onClick={() => set({ photo: "" })}>Photo hatayein</button>}
+            </div>
             {uploading && <small role="status">Photo upload ho rahi hai…</small>}
-            {item.photo && <button type="button" disabled={uploading || busy} className={styles.ghost} onClick={() => set({ photo: "" })}>Photo hatayein</button>}
-            <small className={styles.small}>JPG, PNG ya WebP · max 8 MB. Photo chunne ke baad Save karein.</small>
           </div>
-        </div> : <p className={styles.planNote}>Saaman ki photo paid plan mein jod sakte hain. Bina photo ke bhi saaman save kar sakte hain.</p>}
+        </div>
         <label className={styles.field}>Naam<input required maxLength={120} value={item.name} onChange={e => set({ name: e.target.value })} placeholder="Jaise: Chakki Atta" /></label>
         <div className={styles.row2}>
-          <label className={styles.field}>Hindi naam <small>(zaroori nahi)</small><input maxLength={120} value={item.nameHi} onChange={e => set({ nameHi: e.target.value })} placeholder="चक्की आटा" /></label>
+          <label className={styles.field}><span>Hindi naam <small>(optional)</small></span><input maxLength={120} value={item.nameHi} onChange={e => set({ nameHi: e.target.value })} placeholder="चक्की आटा" /></label>
           <label className={styles.field}>Matra<input maxLength={40} value={item.unit} onChange={e => set({ unit: e.target.value })} placeholder="5 kg, 1 L, 6 pc" /></label>
         </div>
         <div className={styles.row2}>
           <label className={styles.field}>Aapka rate (₹)<input required inputMode="decimal" value={price} onChange={e => setPrice(e.target.value.replace(/[^\d.]/g, ""))} placeholder="245" /></label>
-          <label className={styles.field}>MRP (₹) <small>(zaroori nahi)</small><input inputMode="decimal" value={mrp} onChange={e => setMrp(e.target.value.replace(/[^\d.]/g, ""))} placeholder="275" /></label>
+          <label className={styles.field}><span>MRP (₹) <small>(optional)</small></span><input inputMode="decimal" value={mrp} onChange={e => setMrp(e.target.value.replace(/[^\d.]/g, ""))} placeholder="275" /></label>
         </div>
         <label className={styles.field}>Category<select value={item.category} onChange={e => set({ category: e.target.value })}>
           {CATEGORIES.map(c => <option key={c.label} value={c.label}>{c.emoji} {c.label}</option>)}
@@ -835,7 +842,7 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
         </div>
         <div>
           <dt>Photo uploads</dt>
-          <dd>{subscription.canUploadPhotos ? "Chalu" : "Paid plan mein available"}</dd>
+          <dd>{subscription.canUploadPhotos ? "Chalu" : "Paid plan"}</dd>
         </div>
         <div>
           <dt>Online orders</dt>
@@ -847,7 +854,7 @@ function PlanTab({ subscription, reload, shopPublished, onNavigate }: {
     {!paid && <section className={styles.billingOptions} aria-labelledby="billing-options">
       <div className={styles.billingHeading}>
         <div><h2 id="billing-options">Plan options</h2><p>{earlyAccess ? "Paid billing shuru hone ke baad ye options milenge." : "Monthly ya yearly billing chunein."}</p></div>
-        {earlyAccess && <span className={`${styles.pill} ${styles.warn}`}>Billing abhi band</span>}
+        {earlyAccess && <span className={`${styles.pill} ${styles.warn}`}>Billing abhi shuru nahi hui</span>}
       </div>
       <div className={styles.billingGrid}>
         {billingOptions.map(option => <article key={option.key} className={styles.billingOption} data-yearly={option.key === "yearly"}>
