@@ -129,9 +129,7 @@ export default function Storefront({ shop, items, demo = false, preview = false,
   }
 
   if (placed) {
-    const upiLink = !demo && placed.payment === "upi" && shop.upiId
-      ? `upi://pay?pa=${encodeURIComponent(shop.upiId)}&pn=${encodeURIComponent(shop.name)}&am=${placed.total}&cu=INR&tn=${encodeURIComponent(`Order ${placed.orderNo}`)}`
-      : "";
+    const upiId = !demo && placed.payment === "upi" && shop.upiId ? shop.upiId : "";
     return <div className={`${styles.kiranaDemo} kirana-demo-root`}>
       {top}
       <main className={styles.done}>
@@ -143,7 +141,7 @@ export default function Storefront({ shop, items, demo = false, preview = false,
           <a className={styles.waBtn} href={placed.whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp par order ki copy bhejein</a>
           <p className={styles.sendNote}>Aapka order save ho gaya hai. Isi order ki copy WhatsApp par bhejkar dukaan se baat kar sakte hain.</p>
         </>}
-        {upiLink && <a className={styles.waBtn} style={{ background: "#4f46e5", boxShadow: "0 10px 24px #4f46e540" }} href={upiLink}>📱 UPI se {rupee(placed.total)} pay karein</a>}
+        {upiId && <p className={styles.sendNote}>UPI se {rupee(placed.total)} pay karne ke liye apne UPI app mein ye UPI ID daalein: <b>{upiId}</b></p>}
 
         {demo ? <section className={styles.phone} aria-label="WhatsApp order ka example">
           <header className={styles.phoneHead}><span className={styles.phoneAvatar}>{initials(shop.name)}</span><div><b>{shop.name}</b><small>WhatsApp · abhi</small></div></header>
